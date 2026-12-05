@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal Berita SMK Negeri 08 Bombana</title>
+<meta name="description" content="Portal berita resmi SMK Negeri 08 Bombana — pengumuman, prestasi, kegiatan, PPDB, perpustakaan, dan ekstrakurikuler.">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <span><b>SMK Negeri 08 Bombana</b> &nbsp;|&nbsp; NPSN 70004747</span>
+    <span>Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true">08</div>
+    <div>
+      <h1>Portal Berita SMK Negeri 08 Bombana</h1>
+      <p>Berita, pengumuman, prestasi, dan kegiatan sekolah — terbit dari Tata Usaha dan redaksi sekolah.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="menu" aria-label="Menu utama">
+  <div class="wrap" id="menu">
+    <a href="#" data-nav="beranda" class="aktif">Beranda</a>
+    <a href="#" data-nav="Pengumuman">Pengumuman</a>
+    <a href="#" data-nav="Prestasi">Prestasi</a>
+    <a href="#" data-nav="Kegiatan">Kegiatan</a>
+    <a href="#" data-nav="PPDB">PPDB</a>
+    <a href="#" data-nav="Perpustakaan">Perpustakaan</a>
+    <a href="#" data-nav="Ekstrakurikuler">Ekstrakurikuler</a>
+    <a href="#" data-nav="profil">Profil Sekolah</a>
+    <a href="#" data-nav="kontak">Kontak</a>
+  </div>
+</nav>
+
+<main id="halaman-beranda">
+  <section class="hero">
+    <div class="wrap">
+      <h2 id="hero-judul">Perpustakaan SMK Negeri 08 Bombana Disetujui Verifikasi Pendaftarannya oleh Perpusnas</h2>
+      <p>Perpustakaan Nasional Republik Indonesia menyetujui permohonan verifikasi pendaftaran Perpustakaan SMK Negeri 08 Bombana pada 30 November 2026. Persetujuan ini adalah verifikasi pendaftaran, bukan akreditasi perpustakaan.</p>
+      <a class="btn" href="#" onclick="bukaArtikel(1); return false;">Baca Selengkapnya</a>
+      <a class="btn btn-ghost" href="#" onclick="filterKategori('PPDB'); return false;">Info PPDB</a>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="toolbar">
+      <input type="search" id="cari" placeholder="Cari berita… (misalnya: perpustakaan, PPDB, pramuka)" aria-label="Cari berita">
+    </div>
+    <div class="chip-row" id="chip-kategori"></div>
+
+    <h2 class="judul-seksi" id="judul-daftar">Berita Terkini</h2>
+    <div class="grid" id="daftar-berita"></div>
+
+    <h2 class="judul-seksi">Profil Sekolah</h2>
+    <div class="dua-kolom">
+      <div class="kotak">
+        <h3>SMK Negeri 08 Bombana</h3>
+        <p><strong>NPSN:</strong> 70004747<br>
+        <strong>Alamat:</strong> Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</p>
+        <p>SMK Negeri 08 Bombana adalah sekolah menengah kejuruan negeri di Kabupaten Bombana, Sulawesi Tenggara. Portal ini memuat berita, pengumuman, prestasi, dan kegiatan sekolah.</p>
+      </div>
+      <div class="kotak">
+        <h3>Kontak Resmi</h3>
+        <p><strong>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</strong></p>
+        <p>Nomor telepon dan alamat email resmi sekolah belum diumumkan di portal ini. Jangan menghubungi nomor contoh dari situs lain. Informasi kontak akan diperbarui setelah diumumkan resmi oleh sekolah.</p>
+        <p><strong>Layanan sekolah:</strong> PPDB, Perpustakaan, Konseling/BK, Surat Keterangan, UKS, Beasiswa, Ekstrakurikuler, dan Layanan Alumni.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<main id="halaman-artikel" class="wrap artikel" style="display:none">
+  <a class="kembali" href="#" onclick="tutupArtikel(); return false;">&larr; Kembali ke Beranda</a>
+  <div id="isi-artikel"></div>
+  <h2 class="judul-seksi">Berita Lainnya</h2>
+  <div class="grid" id="berita-lainnya"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Portal Berita SMK Negeri 08 Bombana</b> — NPSN 70004747</p>
+    <p>Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</p>
+    <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
+    <p>Versi demo statis — dapat dibuka tanpa server dan tanpa basis data. Berita bertanda CONTOH wajib diganti dengan berita asli sekolah sebelum dipublikasikan.</p>
+  </div>
+</footer>
+
+<script src="assets/js/berita.js"></script>
+<script>
+let kategoriAktif = "Semua";
+
+function kelasGambar(k) {
+  return "gambar k-" + k.toLowerCase().replace(/[^a-z]/g, "");
+}
+
+function kartuHTML(b) {
+  const badge = b.contoh
+    ? '<span class="badge contoh">CONTOH BERITA</span>'
+    : '<span class="badge nyata">BERITA RESMI</span>';
+  return '<article class="kartu" onclick="bukaArtikel(' + b.id + ')" tabindex="0" onkeydown="if(event.key===\'Enter\')bukaArtikel(' + b.id + ')">'
+    + '<div class="' + kelasGambar(b.kategori) + '">' + b.kategori + '</div>'
+    + '<div class="isi">' + badge
+    + '<h3>' + b.judul + '</h3>'
+    + '<p>' + b.ringkas + '</p>'
+    + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + b.penulis + '</div>'
+    + '</div></article>';
+}
+
+function tampilkanDaftar() {
+  const q = (document.getElementById("cari").value || "").toLowerCase();
+  const list = BERITA.filter(function (b) {
+    const cocokKategori = kategoriAktif === "Semua" || b.kategori === kategoriAktif;
+    const cocokCari = !q || (b.judul + " " + b.ringkas + " " + b.kategori).toLowerCase().includes(q);
+    return cocokKategori && cocokCari;
+  });
+  document.getElementById("judul-daftar").textContent =
+    kategoriAktif === "Semua" ? "Berita Terkini" : "Berita: " + kategoriAktif;
+  const el = document.getElementById("daftar-berita");
+  el.innerHTML = list.length ? list.map(kartuHTML).join("") :
+    '<div class="kosong">Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.</div>';
+}
+
+function tampilkanChip() {
+  document.getElementById("chip-kategori").innerHTML = KATEGORI.map(function (k) {
+    return '<button class="chip' + (k === kategoriAktif ? " aktif" : "") + '" onclick="filterKategori(\'' + k + '\')">' + k + '</button>';
+  }).join("");
+}
+
+function filterKategori(k) {
+  kategoriAktif = k;
+  tampilkanChip();
+  tampilkanDaftar();
+  document.getElementById("judul-daftar").scrollIntoView({ behavior: "smooth" });
+}
+
+function bukaArtikel(id) {
+  const b = BERITA.find(function (x) { return x.id === id; });
+  if (!b) return;
+  const peringatan = b.contoh
+    ? '<div class="peringatan">CONTOH BERITA — ganti dengan berita asli sekolah. Artikel ini hanya contoh dan belum boleh dianggap sebagai berita resmi sekolah.</div>' : "";
+  document.getElementById("isi-artikel").innerHTML =
+    '<span class="badge">' + b.kategori + '</span> '
+    + (b.contoh ? '<span class="badge contoh">CONTOH BERITA</span>' : '<span class="badge nyata">BERITA RESMI</span>')
+    + "<h2>" + b.judul + "</h2>"
+    + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + b.penulis + "</div>"
+    + peringatan
+    + b.isi.map(function (p) { return "<p>" + p + "</p>"; }).join("");
+  document.getElementById("berita-lainnya").innerHTML =
+    BERITA.filter(function (x) { return x.id !== id; }).slice(0, 3).map(kartuHTML).join("");
+  document.getElementById("halaman-beranda").style.display = "none";
+  document.getElementById("halaman-artikel").style.display = "block";
+  window.scrollTo(0, 0);
+}
+
+function tutupArtikel() {
+  document.getElementById("halaman-artikel").style.display = "none";
+  document.getElementById("halaman-beranda").style.display = "block";
+  window.scrollTo(0, 0);
+}
+
+document.getElementById("cari").addEventListener("input", tampilkanDaftar);
+document.getElementById("menu").addEventListener("click", function (e) {
+  const a = e.target.closest("a[data-nav]");
+  if (!a) return;
+  e.preventDefault();
+  document.querySelectorAll("#menu a").forEach(function (x) { x.classList.remove("aktif"); });
+  a.classList.add("aktif");
+  const nav = a.getAttribute("data-nav");
+  tutupArtikel();
+  if (nav === "beranda") { filterKategori("Semua"); }
+  else if (nav === "profil" || nav === "kontak") {
+    filterKategori("Semua");
+    document.querySelector(".dua-kolom").scrollIntoView({ behavior: "smooth" });
+  } else { filterKategori(nav); }
+});
+
+tampilkanChip();
+tampilkanDaftar();
+</script>
+</body>
+</html>
