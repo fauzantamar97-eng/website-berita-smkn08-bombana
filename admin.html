@@ -137,6 +137,7 @@ th{background:#0b2a5b;color:#fff}
 
 <script src="assets/js/berita.js"></script>
 <script>
+const $ = function (id) { return document.getElementById(id); };
 
 /* === Login admin (versi statis) ===
    Kata sandi disimpan sebagai hash SHA-256 di localStorage peramban ini
@@ -250,8 +251,6 @@ $("btn-ganti-sandi").addEventListener("click", async function () {
 
 let gambarSaatIni = "";
 let idEdit = null;
-
-const $ = function (id) { return document.getElementById(id); };
 
 function isiForm(b) {
   idEdit = b ? b.id : null;
