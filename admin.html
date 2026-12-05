@@ -36,7 +36,32 @@ th{background:#0b2a5b;color:#fff}
   <a href="admin.html" class="aktif">Admin</a>
 </div></nav>
 
-<div class="form-admin">
+
+<div class="form-admin" id="layar-login">
+  <div class="peringatan">Halaman admin ini dilindungi kata sandi — hanya admin sekolah yang boleh masuk.</div>
+  <div id="kotak-buat-sandi" hidden>
+    <h2>Buat Kata Sandi Admin</h2>
+    <p class="hint">Ini kunjungan pertama di peramban/perangkat ini — belum ada kata sandi. Buat kata sandi admin sekarang (minimal 6 karakter). <b>Catat kata sandinya</b>: kata sandi tersimpan di peramban ini saja, dan saya tidak bisa memulihkannya bila lupa.</p>
+    <label for="sandi-baru" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi baru</label>
+    <input type="password" id="sandi-baru" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="new-password">
+    <label for="sandi-baru2" style="display:block;font-weight:700;margin:14px 0 4px">Ulangi kata sandi baru</label>
+    <input type="password" id="sandi-baru2" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="new-password">
+    <p id="pesan-buat" style="color:#b42318;font-weight:700"></p>
+    <button class="btn" type="button" id="btn-buat-sandi">Simpan Kata Sandi &amp; Masuk</button>
+  </div>
+  <div id="kotak-masuk">
+    <h2>Masuk Admin</h2>
+    <p class="hint">Masukkan kata sandi admin untuk mengelola berita.</p>
+    <label for="sandi-masuk" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi</label>
+    <input type="password" id="sandi-masuk" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="current-password">
+    <p id="pesan-masuk" style="color:#b42318;font-weight:700"></p>
+    <button class="btn" type="button" id="btn-masuk">Masuk</button>
+    <p class="hint" style="margin-top:12px">Lupa kata sandi? Kata sandi tersimpan di peramban ini saja — tidak ada tombol reset di sini. Bila lupa, hapus data situs ini di pengaturan peramban (localStorage), lalu buat kata sandi baru. Berita tambahan di peramban ini juga ikut terhapus bila data situs dihapus.</p>
+  </div>
+</div>
+
+<div class="form-admin" id="konten-admin" hidden>
+  <p style="text-align:right"><button class="btn-secondary" type="button" id="btn-keluar">Keluar</button></p>
   <div class="info"><b>Penting — baca dulu:</b> berita yang kamu tambah di halaman ini
   <b>tersimpan di peramban/perangkat ini saja</b> (localStorage) dan langsung tampil di
   daftar berita portal. Berita itu <b>belum terlihat oleh orang lain</b>. Supaya tayang
@@ -92,6 +117,15 @@ th{background:#0b2a5b;color:#fff}
   bisa diubah dengan mengedit berkas itu lalu push ke GitHub — tidak bisa diubah dari halaman ini,
   supaya berita nyata tidak tertimpa tanpa sengaja.</p>
   <div id="daftar-bawaan"></div>
+
+  <h2 class="judul-seksi">Ganti Kata Sandi Admin</h2>
+  <p class="hint">Kata sandi tersimpan di peramban ini saja.</p>
+  <label for="sandi-lama" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi lama</label>
+  <input type="password" id="sandi-lama" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="current-password">
+  <label for="sandi-ganti" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi baru (minimal 6 karakter)</label>
+  <input type="password" id="sandi-ganti" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="new-password">
+  <p id="pesan-ganti" style="color:#b42318;font-weight:700"></p>
+  <button class="btn-secondary" type="button" id="btn-ganti-sandi">Ganti Kata Sandi</button>
 </div>
 
 <footer><div class="wrap">
@@ -101,6 +135,76 @@ th{background:#0b2a5b;color:#fff}
 
 <script src="assets/js/berita.js"></script>
 <script>
+
+/* === Login admin (versi statis) ===
+   Kata sandi disimpan sebagai hash SHA-256 di localStorage peramban ini
+   (kunci smkn08_admin_hash_v1). Sesi login disimpan di sessionStorage
+   (hilang saat tab ditutup). Ini penghalang untuk pengunjung biasa di situs
+   statis — BUKAN keamanan setara login server. Siapa pun yang paham teknis
+   dan bisa membaca kode halaman ini bisa melewatinya. Perlindungan sungguhan
+   ada di versi PHP (admin/login.php, login di server). */
+const KUNCI_HASH = "smkn08_admin_hash_v1";
+const KUNCI_SESI = "smkn08_admin_login";
+const KUNCI_KUNCI = "smkn08_admin_kunci_v1";
+async function hashSandi(teks) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(teks));
+  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+function tampilkanAdmin() {
+  $("layar-login").hidden = true;
+  $("konten-admin").hidden = false;
+  isiForm(null);
+  muatDaftar();
+}
+function aturLayarLogin() {
+  const adaHash = !!localStorage.getItem(KUNCI_HASH);
+  $("kotak-buat-sandi").hidden = adaHash;
+  $("kotak-masuk").hidden = !adaHash;
+}
+$("btn-buat-sandi").addEventListener("click", async function () {
+  const a = $("sandi-baru").value, b = $("sandi-baru2").value;
+  if (a.length < 6) { $("pesan-buat").textContent = "Kata sandi minimal 6 karakter."; return; }
+  if (a !== b) { $("pesan-buat").textContent = "Kedua kata sandi tidak sama."; return; }
+  localStorage.setItem(KUNCI_HASH, await hashSandi(a));
+  localStorage.removeItem(KUNCI_KUNCI);
+  sessionStorage.setItem(KUNCI_SESI, "1");
+  tampilkanAdmin();
+});
+$("btn-masuk").addEventListener("click", async function () {
+  const kunci = JSON.parse(localStorage.getItem(KUNCI_KUNCI) || '{"gagal":0,"sampai":0}');
+  if (Date.now() < kunci.sampai) {
+    $("pesan-masuk").textContent = "Terlalu banyak percobaan gagal. Coba lagi setelah " + new Date(kunci.sampai).toLocaleTimeString("id-ID") + ".";
+    return;
+  }
+  const hash = await hashSandi($("sandi-masuk").value);
+  if (hash === localStorage.getItem(KUNCI_HASH)) {
+    localStorage.removeItem(KUNCI_KUNCI);
+    sessionStorage.setItem(KUNCI_SESI, "1");
+    $("sandi-masuk").value = "";
+    tampilkanAdmin();
+  } else {
+    kunci.gagal += 1;
+    if (kunci.gagal >= 5) { kunci.sampai = Date.now() + 5 * 60 * 1000; kunci.gagal = 0; $("pesan-masuk").textContent = "Kata sandi salah 5 kali. Terkunci 5 menit."; }
+    else { $("pesan-masuk").textContent = "Kata sandi salah. (" + kunci.gagal + "/5 percobaan)"; }
+    localStorage.setItem(KUNCI_KUNCI, JSON.stringify(kunci));
+  }
+});
+$("sandi-masuk").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-masuk").click(); });
+$("btn-keluar").addEventListener("click", function () {
+  sessionStorage.removeItem(KUNCI_SESI);
+  $("konten-admin").hidden = true;
+  $("layar-login").hidden = false;
+  aturLayarLogin();
+});
+$("btn-ganti-sandi").addEventListener("click", async function () {
+  const lama = $("sandi-lama").value, baru = $("sandi-ganti").value;
+  if (await hashSandi(lama) !== localStorage.getItem(KUNCI_HASH)) { $("pesan-ganti").textContent = "Kata sandi lama salah."; return; }
+  if (baru.length < 6) { $("pesan-ganti").textContent = "Kata sandi baru minimal 6 karakter."; return; }
+  localStorage.setItem(KUNCI_HASH, await hashSandi(baru));
+  $("sandi-lama").value = ""; $("sandi-ganti").value = "";
+  $("pesan-ganti").style.color = "#067647"; $("pesan-ganti").textContent = "Kata sandi berhasil diganti.";
+});
+
 let gambarSaatIni = "";
 let idEdit = null;
 
@@ -271,8 +375,7 @@ $("unduh").addEventListener("click", function () {
     + " Ganti assets/js/berita.js dengan berkas ini, lalu push ke GitHub agar tayang untuk semua orang.";
 });
 
-isiForm(null);
-muatDaftar();
+if (sessionStorage.getItem(KUNCI_SESI) === "1" && localStorage.getItem(KUNCI_HASH)) { tampilkanAdmin(); } else { aturLayarLogin(); }
 </script>
 </body>
 </html>
