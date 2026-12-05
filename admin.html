@@ -113,11 +113,10 @@ th{background:#0b2a5b;color:#fff}
   </p>
   <p id="pesan-ekspor" class="hint"></p>
 
-  <h2 class="judul-seksi">Berita Bawaan (Tidak Bisa Diubah di Sini)</h2>
-  <p class="hint">Artikel 1–2 adalah <b>berita nyata</b> (Perpusnas 30 Nov 2026 dan PPDB segera diumumkan).
-  Artikel 3–8 adalah contoh. Semuanya tersimpan di <code>assets/js/berita.js</code> dan hanya
-  bisa diubah dengan mengedit berkas itu lalu push ke GitHub — tidak bisa diubah dari halaman ini,
-  supaya berita nyata tidak tertimpa tanpa sengaja.</p>
+  <h2 class="judul-seksi">Berita Bawaan</h2>
+  <p class="hint">Semua 8 berita bawaan sudah <b>dihapus</b> pada 5 Desember 2026 atas permintaan Muhamad
+  (cadangannya tersimpan di luar situs). Berita baru ditambahkan lewat formulir di atas dan
+  tersimpan di <code>assets/js/berita.js</code> setelah diekspor dan di-push ke GitHub.</p>
   <div id="daftar-bawaan"></div>
 
   <h2 class="judul-seksi">Ganti Kata Sandi Admin</h2>
@@ -351,12 +350,12 @@ function muatDaftar() {
           + '<button type="button" data-aksi="hapus" data-id="' + b.id + '">Hapus</button></td></tr>';
       }).join("") + "</table>"
     : "<p>Belum ada berita tambahan di peramban ini.</p>";
-  $("daftar-bawaan").innerHTML = "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
+  $("daftar-bawaan").innerHTML = BERITA.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
     + BERITA.map(function (b) {
         return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : ' <span class="badge nyata">RESMI</span>')
           + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
           + '<td><span class="badge nyata">Terbit</span></td></tr>';
-      }).join("") + "</table>";
+      }).join("") + "</table>" : "<p>Tidak ada berita bawaan.</p>";
 }
 
 /* Hapus/Ubah lewat delegasi klik (tanpa onclick inline dan tanpa dialog
@@ -434,8 +433,8 @@ $("unduh").addEventListener("click", function () {
   const gabungan = semuaBerita();
   const adaDataUrl = gabungan.some(function (b) { return b.gambar && b.gambar.indexOf("data:") === 0; });
   const isiFile = "/* Data berita Portal Berita SMK Negeri 08 Bombana (versi statis).\n"
-    + "   Artikel 1-2 = berita nyata (terverifikasi). Artikel 3-8 = CONTOH BERITA,\n"
-    + "   wajib diganti dengan berita asli sekolah sebelum dipublikasikan.\n"
+    + "   Berita bawaan sudah dihapus (5 Des 2026); isi berkas ini adalah berita\n"
+    + "   yang ditambahkan lewat halaman admin.\n"
     + "   Berkas ini diekspor dari halaman admin (admin.html) pada "
     + new Date().toISOString().slice(0, 10)
     + ". Ganti berkas assets/js/berita.js dengan berkas ini, lalu push ke GitHub. */\n"

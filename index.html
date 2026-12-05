@@ -42,17 +42,13 @@
 </nav>
 
 <main id="halaman-beranda">
-  <section class="hero">
-    <div class="wrap">
-      <h2 id="hero-judul">Perpustakaan SMK Negeri 08 Bombana Disetujui Verifikasi Pendaftarannya oleh Perpusnas</h2>
-      <p>Perpustakaan Nasional Republik Indonesia menyetujui permohonan verifikasi pendaftaran Perpustakaan SMK Negeri 08 Bombana pada 30 November 2026. Persetujuan ini adalah verifikasi pendaftaran, bukan akreditasi perpustakaan.</p>
-      <a class="btn" href="#" onclick="bukaArtikel(1); return false;">Baca Selengkapnya</a>
-    </div>
+  <section class="hero" id="hero">
+    <div class="wrap" id="hero-isi"></div>
   </section>
 
   <div class="wrap">
     <div class="toolbar">
-      <input type="search" id="cari" placeholder="Cari berita… (misalnya: perpustakaan, PPDB, pramuka)" aria-label="Cari berita">
+      <input type="search" id="cari" placeholder="Cari berita… (misalnya: perpustakaan, PPDB)" aria-label="Cari berita">
     </div>
     <div class="chip-row" id="chip-kategori"></div>
 
@@ -89,7 +85,7 @@
     <p><b>Portal Berita SMK Negeri 08 Bombana</b> — NPSN 70004747</p>
     <p>Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</p>
     <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
-    <p>Versi demo statis — dapat dibuka tanpa server dan tanpa basis data. Berita bertanda CONTOH wajib diganti dengan berita asli sekolah sebelum dipublikasikan.</p>
+    <p>Versi demo statis — dapat dibuka tanpa server dan tanpa basis data.</p>
     <p><a href="admin.html" style="color:#f5b301">Admin / Tambah Berita</a></p>
   </div>
 </footer>
@@ -129,7 +125,9 @@ function tampilkanDaftar() {
     kategoriAktif === "Semua" ? "Berita Terkini" : "Berita: " + kategoriAktif;
   const el = document.getElementById("daftar-berita");
   el.innerHTML = list.length ? list.map(kartuHTML).join("") :
-    '<div class="kosong">Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.</div>';
+    (semuaBerita().length === 0
+      ? '<div class="kosong">Belum ada berita. Silakan tambah berita melalui <a href="admin.html">halaman Admin</a>.</div>'
+      : '<div class="kosong">Tidak ada berita yang cocok. Coba kata kunci atau kategori lain.</div>');
 }
 
 function tampilkanChip() {
@@ -188,6 +186,21 @@ document.getElementById("menu").addEventListener("click", function (e) {
   } else { filterKategori(nav); }
 });
 
+function aturHero() {
+  const utama = beritaTerbit()[0];
+  const el = document.getElementById("hero-isi");
+  if (!utama) {
+    el.innerHTML = "<h2>Belum Ada Berita</h2>"
+      + "<p>Portal ini belum memuat berita. Berita baru dapat ditambahkan melalui halaman Admin.</p>"
+      + '<a class="btn" href="admin.html">Buka Halaman Admin</a>';
+    return;
+  }
+  el.innerHTML = "<h2>" + escapeHtml(utama.judul) + "</h2>"
+    + "<p>" + escapeHtml(utama.ringkas) + "</p>"
+    + '<a class="btn" href="#" onclick="bukaArtikel(' + utama.id + '); return false;">Baca Selengkapnya</a>';
+}
+
+aturHero();
 tampilkanChip();
 tampilkanDaftar();
 </script>
