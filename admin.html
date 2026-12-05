@@ -224,8 +224,20 @@ $("btn-masuk").addEventListener("click", async function () {
   }
 });
 $("sandi-masuk").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-masuk").click(); });
+let resetSiap = false;
+let resetTimer = null;
 $("btn-reset-sandi").addEventListener("click", function () {
-  if (!confirm("Hapus kata sandi admin di peramban ini dan buat kata sandi baru? Berita tambahan yang tersimpan di peramban ini tidak ikut terhapus.")) return;
+  const tombol = $("btn-reset-sandi");
+  if (!resetSiap) {
+    resetSiap = true;
+    tombol.textContent = "Yakin hapus kata sandi lama?";
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(function () { resetSiap = false; tombol.textContent = "Lupa Kata Sandi — Buat Kata Sandi Baru"; }, 5000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetSiap = false;
+  tombol.textContent = "Lupa Kata Sandi — Buat Kata Sandi Baru";
   localStorage.removeItem(KUNCI_HASH);
   localStorage.removeItem(KUNCI_KUNCI);
   sessionStorage.removeItem(KUNCI_SESI);
@@ -335,8 +347,8 @@ function muatDaftar() {
         return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : "")
           + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
           + '<td><span class="badge ' + (b.status === "draf" ? "draf" : "nyata") + '">' + (b.status === "draf" ? "Draf" : "Terbit") + "</span></td>"
-          + '<td><button type="button" onclick="ubahBerita(' + b.id + ')">Ubah</button> '
-          + '<button type="button" onclick="hapusBerita(' + b.id + ')">Hapus</button></td></tr>';
+          + '<td><button type="button" data-aksi="ubah" data-id="' + b.id + '">Ubah</button> '
+          + '<button type="button" data-aksi="hapus" data-id="' + b.id + '">Hapus</button></td></tr>';
       }).join("") + "</table>"
     : "<p>Belum ada berita tambahan di peramban ini.</p>";
   $("daftar-bawaan").innerHTML = "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
@@ -347,20 +359,67 @@ function muatDaftar() {
       }).join("") + "</table>";
 }
 
+/* Hapus/Ubah lewat delegasi klik (tanpa onclick inline dan tanpa dialog
+   konfirmasi bawaan peramban, yang di sebagian peramban tidak muncul sehingga
+   tombol Hapus terasa mati). Hapus memakai konfirmasi dua langkah di tombol
+   itu sendiri: klik pertama -> "Yakin hapus?", klik kedua -> terhapus. */
+let hapusSiapId = null;
+let hapusSiapTimer = null;
+$("daftar-tambahan").addEventListener("click", function (e) {
+  const tombol = e.target && e.target.closest ? e.target.closest("button[data-aksi]") : null;
+  if (!tombol) return;
+  const id = Number(tombol.getAttribute("data-id"));
+  const aksi = tombol.getAttribute("data-aksi");
+  if (aksi === "ubah") {
+    const b = beritaPengguna().find(function (x) { return x.id === id; });
+    if (b) isiForm(b);
+    return;
+  }
+  if (aksi !== "hapus") return;
+  if (hapusSiapId !== id) {
+    hapusSiapId = id;
+    tombol.textContent = "Yakin hapus?";
+    tombol.classList.add("btn-danger");
+    clearTimeout(hapusSiapTimer);
+    hapusSiapTimer = setTimeout(function () {
+      hapusSiapId = null;
+      muatDaftar();
+    }, 5000);
+    return;
+  }
+  clearTimeout(hapusSiapTimer);
+  hapusSiapId = null;
+  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
+  muatDaftar();
+  $("pesan-ekspor").textContent = "Berita sudah dihapus dari peramban ini.";
+});
+/* Dipakai bila ada kode lain yang memanggilnya; hapus langsung tanpa dialog. */
+window.hapusBerita = function (id) {
+  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
+  muatDaftar();
+};
 window.ubahBerita = function (id) {
   const b = beritaPengguna().find(function (x) { return x.id === id; });
   if (b) isiForm(b);
 };
-window.hapusBerita = function (id) {
-  if (!confirm("Hapus berita ini?")) return;
-  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
-  muatDaftar();
-};
 
+let hapusSemuaSiap = false;
+let hapusSemuaTimer = null;
 $("hapus-semua").addEventListener("click", function () {
-  if (!confirm("Hapus SEMUA berita tambahan di peramban ini?")) return;
+  const tombol = $("hapus-semua");
+  if (!hapusSemuaSiap) {
+    hapusSemuaSiap = true;
+    tombol.textContent = "Yakin hapus SEMUA berita tambahan?";
+    clearTimeout(hapusSemuaTimer);
+    hapusSemuaTimer = setTimeout(function () { hapusSemuaSiap = false; tombol.textContent = "Hapus Semua Berita Tambahan"; }, 5000);
+    return;
+  }
+  clearTimeout(hapusSemuaTimer);
+  hapusSemuaSiap = false;
+  tombol.textContent = "Hapus Semua Berita Tambahan";
   simpanBeritaPengguna([]);
   muatDaftar();
+  $("pesan-ekspor").textContent = "Semua berita tambahan sudah dihapus dari peramban ini.";
 });
 
 $("salin").addEventListener("click", function () {
