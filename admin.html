@@ -148,9 +148,27 @@ th{background:#0b2a5b;color:#fff}
 const KUNCI_HASH = "smkn08_admin_hash_v1";
 const KUNCI_SESI = "smkn08_admin_login";
 const KUNCI_KUNCI = "smkn08_admin_kunci_v1";
+function hashSederhana(teks) {
+  // Cadangan bila peramban tidak menyediakan crypto.subtle: hash sederhana
+  // (cyrb53). Ini hanya penghalang untuk pengunjung biasa, bukan keamanan server.
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < teks.length; i++) {
+    const ch = teks.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return "fb-" + (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+}
 async function hashSandi(teks) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(teks));
-  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  try {
+    if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(teks));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+  } catch (e) { /* pakai cadangan di bawah */ }
+  return hashSederhana(teks);
 }
 function tampilkanAdmin() {
   $("layar-login").hidden = true;
@@ -164,21 +182,34 @@ function aturLayarLogin() {
   $("kotak-masuk").hidden = !adaHash;
 }
 $("btn-buat-sandi").addEventListener("click", async function () {
+  const tombol = $("btn-buat-sandi");
   const a = $("sandi-baru").value, b = $("sandi-baru2").value;
-  if (a.length < 6) { $("pesan-buat").textContent = "Kata sandi minimal 6 karakter."; return; }
-  if (a !== b) { $("pesan-buat").textContent = "Kedua kata sandi tidak sama."; return; }
-  localStorage.setItem(KUNCI_HASH, await hashSandi(a));
-  localStorage.removeItem(KUNCI_KUNCI);
-  sessionStorage.setItem(KUNCI_SESI, "1");
-  tampilkanAdmin();
+  if (a.length < 6) { $("pesan-buat").textContent = "Kata sandi minimal 6 karakter — isi minimal 6 karakter di kedua kolom."; return; }
+  if (a !== b) { $("pesan-buat").textContent = "Kedua kata sandi tidak sama — ketik kata sandi yang sama di kedua kolom."; return; }
+  tombol.disabled = true;
+  tombol.textContent = "Menyimpan…";
+  $("pesan-buat").textContent = "";
+  try {
+    localStorage.setItem(KUNCI_HASH, await hashSandi(a));
+    localStorage.removeItem(KUNCI_KUNCI);
+    sessionStorage.setItem(KUNCI_SESI, "1");
+    tampilkanAdmin();
+  } catch (e) {
+    $("pesan-buat").textContent = "Gagal menyimpan kata sandi di peramban ini (" + (e && e.message ? e.message : "galat tidak diketahui") + "). Coba peramban lain atau izinkan penyimpanan situs ini.";
+    tombol.disabled = false;
+    tombol.textContent = "Simpan Kata Sandi & Masuk";
+  }
 });
+$("sandi-baru2").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-buat-sandi").click(); });
 $("btn-masuk").addEventListener("click", async function () {
   const kunci = JSON.parse(localStorage.getItem(KUNCI_KUNCI) || '{"gagal":0,"sampai":0}');
   if (Date.now() < kunci.sampai) {
     $("pesan-masuk").textContent = "Terlalu banyak percobaan gagal. Coba lagi setelah " + new Date(kunci.sampai).toLocaleTimeString("id-ID") + ".";
     return;
   }
-  const hash = await hashSandi($("sandi-masuk").value);
+  let hash;
+  try { hash = await hashSandi($("sandi-masuk").value); }
+  catch (e) { $("pesan-masuk").textContent = "Tidak bisa memeriksa kata sandi di peramban ini. Coba peramban lain."; return; }
   if (hash === localStorage.getItem(KUNCI_HASH)) {
     localStorage.removeItem(KUNCI_KUNCI);
     sessionStorage.setItem(KUNCI_SESI, "1");
