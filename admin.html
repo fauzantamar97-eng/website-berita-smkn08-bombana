@@ -39,7 +39,7 @@ th{background:#0b2a5b;color:#fff}
 
 <div class="form-admin" id="layar-login">
   <div class="peringatan">Halaman admin ini dilindungi kata sandi — hanya admin sekolah yang boleh masuk.</div>
-  <div id="kotak-buat-sandi" hidden>
+  <div id="kotak-buat-sandi">
     <h2>Buat Kata Sandi Admin</h2>
     <p class="hint">Ini kunjungan pertama di peramban/perangkat ini — belum ada kata sandi. Buat kata sandi admin sekarang (minimal 6 karakter). <b>Catat kata sandinya</b>: kata sandi tersimpan di peramban ini saja, dan saya tidak bisa memulihkannya bila lupa.</p>
     <label for="sandi-baru" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi baru</label>
@@ -49,14 +49,16 @@ th{background:#0b2a5b;color:#fff}
     <p id="pesan-buat" style="color:#b42318;font-weight:700"></p>
     <button class="btn" type="button" id="btn-buat-sandi">Simpan Kata Sandi &amp; Masuk</button>
   </div>
-  <div id="kotak-masuk">
+  <div id="kotak-masuk" hidden>
     <h2>Masuk Admin</h2>
     <p class="hint">Masukkan kata sandi admin untuk mengelola berita.</p>
     <label for="sandi-masuk" style="display:block;font-weight:700;margin:14px 0 4px">Kata sandi</label>
     <input type="password" id="sandi-masuk" style="width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px" autocomplete="current-password">
     <p id="pesan-masuk" style="color:#b42318;font-weight:700"></p>
     <button class="btn" type="button" id="btn-masuk">Masuk</button>
-    <p class="hint" style="margin-top:12px">Lupa kata sandi? Kata sandi tersimpan di peramban ini saja — tidak ada tombol reset di sini. Bila lupa, hapus data situs ini di pengaturan peramban (localStorage), lalu buat kata sandi baru. Berita tambahan di peramban ini juga ikut terhapus bila data situs dihapus.</p>
+    <p class="hint" style="margin-top:12px">Lupa kata sandi? Klik tombol di bawah untuk menghapus kata sandi lama di peramban ini, lalu buat kata sandi baru. Berita tambahan yang sudah disimpan di peramban ini <b>tidak</b> ikut terhapus.</p>
+    <button class="btn-secondary" type="button" id="btn-reset-sandi">Lupa Kata Sandi — Buat Kata Sandi Baru</button>
+    <p id="pesan-reset" class="hint"></p>
   </div>
 </div>
 
@@ -190,6 +192,16 @@ $("btn-masuk").addEventListener("click", async function () {
   }
 });
 $("sandi-masuk").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btn-masuk").click(); });
+$("btn-reset-sandi").addEventListener("click", function () {
+  if (!confirm("Hapus kata sandi admin di peramban ini dan buat kata sandi baru? Berita tambahan yang tersimpan di peramban ini tidak ikut terhapus.")) return;
+  localStorage.removeItem(KUNCI_HASH);
+  localStorage.removeItem(KUNCI_KUNCI);
+  sessionStorage.removeItem(KUNCI_SESI);
+  $("sandi-masuk").value = "";
+  $("pesan-masuk").textContent = "";
+  aturLayarLogin();
+  $("pesan-reset").textContent = "Kata sandi lama sudah dihapus. Silakan buat kata sandi baru di atas.";
+});
 $("btn-keluar").addEventListener("click", function () {
   sessionStorage.removeItem(KUNCI_SESI);
   $("konten-admin").hidden = true;
