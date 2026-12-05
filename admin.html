@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin / Tambah Berita — Portal Berita SMK Negeri 08 Bombana</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+.form-admin{max-width:760px;margin:0 auto;padding:20px 16px}
+.form-admin label{display:block;font-weight:700;margin:14px 0 4px}
+.form-admin input,.form-admin select,.form-admin textarea{width:100%;padding:10px;border:1.5px solid #dde3ea;border-radius:8px;font-size:15px}
+.form-admin textarea{min-height:200px}
+.hint{color:#667085;font-size:13px;font-weight:400}
+.info{background:#eef4ff;border:1px solid #b9d2f5;border-left:6px solid #0b2a5b;padding:12px 16px;border-radius:8px;margin:16px 0}
+.peringatan{background:#fff3cd;border:1px solid #e7c65a;border-left:6px solid #f5b301;padding:12px 16px;border-radius:8px;margin:16px 0;font-weight:600}
+.preview img{max-width:100%;max-height:240px;border-radius:8px;border:1px solid #dde3ea;margin-top:8px}
+table{width:100%;border-collapse:collapse;background:#fff;margin:10px 0 26px}
+th,td{border:1px solid #dde3ea;padding:10px;text-align:left;font-size:14px}
+th{background:#0b2a5b;color:#fff}
+.badge.draf{background:#fef3c7;color:#92400e}
+.btn-danger{background:#b42318;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn-secondary{background:#fff;border:1.5px solid #0b2a5b;color:#0b2a5b;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <span><b>SMK Negeri 08 Bombana</b> &nbsp;|&nbsp; NPSN 70004747</span>
+  <span>Admin / Tambah Berita</span>
+</div></div>
+<header class="masthead"><div class="wrap">
+  <div class="logo" aria-hidden="true">08</div>
+  <div><h1>Admin / Tambah Berita</h1><p>Portal Berita SMK Negeri 08 Bombana — demo statis.</p></div>
+</div></header>
+<nav class="menu"><div class="wrap">
+  <a href="index.html">← Kembali ke Portal</a>
+  <a href="admin.html" class="aktif">Admin</a>
+</div></nav>
+
+<div class="form-admin">
+  <div class="info"><b>Penting — baca dulu:</b> berita yang kamu tambah di halaman ini
+  <b>tersimpan di peramban/perangkat ini saja</b> (localStorage) dan langsung tampil di
+  daftar berita portal. Berita itu <b>belum terlihat oleh orang lain</b>. Supaya tayang
+  untuk semua orang di GitHub Pages, klik <b>“Unduh berita.js baru”</b> di bawah, ganti
+  berkas <code>static-demo/assets/js/berita.js</code> dengan berkas hasil unduhan itu,
+  lalu push ke GitHub.</div>
+
+  <h2 id="judul-form">Tambah Berita Baru</h2>
+  <form id="form-berita">
+    <input type="hidden" id="edit-id" value="">
+    <label for="judul">Judul</label>
+    <input type="text" id="judul" maxlength="200" required>
+    <label for="kategori">Kategori</label>
+    <select id="kategori">
+      <option>Pengumuman</option><option>Prestasi</option><option>Kegiatan</option>
+      <option>PPDB</option><option>Perpustakaan</option><option>Ekstrakurikuler</option>
+    </select>
+    <label for="tanggal">Tanggal</label>
+    <input type="date" id="tanggal" required>
+    <label for="penulis">Penulis</label>
+    <input type="text" id="penulis" maxlength="100" value="Redaksi Portal Berita">
+    <label for="status">Status</label>
+    <select id="status">
+      <option value="terbit">Terbit — tampil di portal publik</option>
+      <option value="draf">Draf — hanya terlihat di halaman admin ini, belum tayang</option>
+    </select>
+    <label for="gambar-file">Foto berita <span class="hint">(JPG / PNG / WebP, maks 2 MB — disimpan sebagai data di peramban ini)</span></label>
+    <input type="file" id="gambar-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    <label for="gambar-url">Atau tempel alamat (URL) gambar <span class="hint">(opsional, dipakai bila tidak mengunggah berkas)</span></label>
+    <input type="url" id="gambar-url" placeholder="https://contoh.com/foto.jpg">
+    <div class="preview" id="preview"></div>
+    <label for="isi">Isi berita (satu paragraf per baris)</label>
+    <textarea id="isi" required placeholder="Tulis paragraf pertama di baris pertama, paragraf berikutnya di baris baru."></textarea>
+    <p><label style="display:inline;font-weight:400"><input type="checkbox" id="contoh" style="width:auto"> Tandai sebagai CONTOH BERITA (belum resmi, wajib diganti)</label></p>
+    <p id="pesan" style="color:#b42318;font-weight:700"></p>
+    <button class="btn" type="submit">Simpan Berita</button>
+    <button class="btn-secondary" type="button" id="batal">Batal / Bersihkan Form</button>
+  </form>
+
+  <h2 class="judul-seksi">Berita yang Kamu Tambahkan</h2>
+  <p class="hint">Berita di bawah ini tersimpan di peramban ini. Artikel Draf tidak tampil di portal publik, tapi tetap terlihat di sini.</p>
+  <div id="daftar-tambahan"></div>
+  <p>
+    <button class="btn" type="button" id="unduh">Unduh berita.js baru</button>
+    <button class="btn-secondary" type="button" id="salin">Salin JSON (berita tambahan)</button>
+    <button class="btn-danger" type="button" id="hapus-semua">Hapus Semua Berita Tambahan</button>
+  </p>
+  <p id="pesan-ekspor" class="hint"></p>
+
+  <h2 class="judul-seksi">Berita Bawaan (Tidak Bisa Diubah di Sini)</h2>
+  <p class="hint">Artikel 1–2 adalah <b>berita nyata</b> (Perpusnas 30 Nov 2026 dan PPDB segera diumumkan).
+  Artikel 3–8 adalah contoh. Semuanya tersimpan di <code>assets/js/berita.js</code> dan hanya
+  bisa diubah dengan mengedit berkas itu lalu push ke GitHub — tidak bisa diubah dari halaman ini,
+  supaya berita nyata tidak tertimpa tanpa sengaja.</p>
+  <div id="daftar-bawaan"></div>
+</div>
+
+<footer><div class="wrap">
+  <p><b>Portal Berita SMK Negeri 08 Bombana</b> — NPSN 70004747</p>
+  <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
+</div></footer>
+
+<script src="assets/js/berita.js"></script>
+<script>
+let gambarSaatIni = "";
+let idEdit = null;
+
+const $ = function (id) { return document.getElementById(id); };
+
+function isiForm(b) {
+  idEdit = b ? b.id : null;
+  $("edit-id").value = b ? b.id : "";
+  $("judul-form").textContent = b ? "Ubah Berita" : "Tambah Berita Baru";
+  $("judul").value = b ? b.judul : "";
+  $("kategori").value = b ? b.kategori : "Pengumuman";
+  $("tanggal").value = b ? b.tanggal : new Date().toISOString().slice(0, 10);
+  $("penulis").value = b ? b.penulis : "Redaksi Portal Berita";
+  $("status").value = b ? b.status : "terbit";
+  $("isi").value = b ? b.isi.join("\n") : "";
+  $("contoh").checked = b ? !!b.contoh : false;
+  $("gambar-url").value = b && b.gambar && b.gambar.indexOf("data:") !== 0 ? b.gambar : "";
+  gambarSaatIni = b ? (b.gambar || "") : "";
+  tampilkanPreview();
+  window.scrollTo(0, 0);
+}
+
+function tampilkanPreview() {
+  $("preview").innerHTML = gambarSaatIni
+    ? '<img src="' + escapeHtml(gambarSaatIni) + '" alt="Pratinjau foto berita">'
+    : "";
+}
+
+$("gambar-file").addEventListener("change", function () {
+  const f = this.files[0];
+  if (!f) return;
+  const boleh = ["image/jpeg", "image/png", "image/webp"];
+  if (boleh.indexOf(f.type) === -1) {
+    $("pesan").textContent = "Format foto hanya boleh JPG, PNG, atau WebP.";
+    this.value = "";
+    return;
+  }
+  if (f.size > 2 * 1024 * 1024) {
+    $("pesan").textContent = "Ukuran foto maksimal 2 MB.";
+    this.value = "";
+    return;
+  }
+  const baca = new FileReader();
+  baca.onload = function () { gambarSaatIni = baca.result; $("pesan").textContent = ""; tampilkanPreview(); };
+  baca.readAsDataURL(f);
+});
+
+$("form-berita").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const judul = $("judul").value.trim();
+  const isi = $("isi").value.split("\n").map(function (p) { return p.trim(); }).filter(Boolean);
+  if (!judul || !isi.length) { $("pesan").textContent = "Judul dan isi berita wajib diisi."; return; }
+  let gambar = gambarSaatIni || $("gambar-url").value.trim() || null;
+  const penulis = $("penulis").value.trim() || "Redaksi Portal Berita";
+  const artikel = {
+    id: idEdit || Date.now(),
+    judul: judul,
+    kategori: $("kategori").value,
+    tanggal: $("tanggal").value,
+    penulis: penulis,
+    status: $("status").value,
+    contoh: $("contoh").checked,
+    gambar: gambar,
+    ringkas: isi[0].length > 150 ? isi[0].slice(0, 150) + "…" : isi[0],
+    isi: isi
+  };
+  let daftar = beritaPengguna();
+  if (idEdit) {
+    daftar = daftar.map(function (x) { return x.id === idEdit ? artikel : x; });
+  } else {
+    daftar.push(artikel);
+  }
+  simpanBeritaPengguna(daftar);
+  $("pesan").textContent = "";
+  isiForm(null);
+  muatDaftar();
+  $("pesan-ekspor").textContent = "Tersimpan. Berita sudah tampil di portal di peramban ini — ekspor berita.js bila ingin tayang untuk semua orang.";
+});
+
+$("batal").addEventListener("click", function () { isiForm(null); $("gambar-file").value = ""; $("pesan").textContent = ""; });
+
+function muatDaftar() {
+  const tambahan = beritaPengguna().slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
+  $("daftar-tambahan").innerHTML = tambahan.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>"
+    + tambahan.map(function (b) {
+        return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : "")
+          + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
+          + '<td><span class="badge ' + (b.status === "draf" ? "draf" : "nyata") + '">' + (b.status === "draf" ? "Draf" : "Terbit") + "</span></td>"
+          + '<td><button type="button" onclick="ubahBerita(' + b.id + ')">Ubah</button> '
+          + '<button type="button" onclick="hapusBerita(' + b.id + ')">Hapus</button></td></tr>';
+      }).join("") + "</table>"
+    : "<p>Belum ada berita tambahan di peramban ini.</p>";
+  $("daftar-bawaan").innerHTML = "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
+    + BERITA.map(function (b) {
+        return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : ' <span class="badge nyata">RESMI</span>')
+          + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
+          + '<td><span class="badge nyata">Terbit</span></td></tr>';
+      }).join("") + "</table>";
+}
+
+window.ubahBerita = function (id) {
+  const b = beritaPengguna().find(function (x) { return x.id === id; });
+  if (b) isiForm(b);
+};
+window.hapusBerita = function (id) {
+  if (!confirm("Hapus berita ini?")) return;
+  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
+  muatDaftar();
+};
+
+$("hapus-semua").addEventListener("click", function () {
+  if (!confirm("Hapus SEMUA berita tambahan di peramban ini?")) return;
+  simpanBeritaPengguna([]);
+  muatDaftar();
+});
+
+$("salin").addEventListener("click", function () {
+  const teks = JSON.stringify(beritaPengguna(), null, 2);
+  const salin = function () { $("pesan-ekspor").textContent = "JSON berita tambahan sudah disalin."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(teks).then(salin, function () { $("pesan-ekspor").textContent = "Gagal menyalin otomatis — salin manual dari unduhan."; });
+  } else { $("pesan-ekspor").textContent = "Peramban ini tidak mendukung salin otomatis."; }
+});
+
+$("unduh").addEventListener("click", function () {
+  const gabungan = semuaBerita();
+  const adaDataUrl = gabungan.some(function (b) { return b.gambar && b.gambar.indexOf("data:") === 0; });
+  const isiFile = "/* Data berita Portal Berita SMK Negeri 08 Bombana (versi statis).\n"
+    + "   Artikel 1-2 = berita nyata (terverifikasi). Artikel 3-8 = CONTOH BERITA,\n"
+    + "   wajib diganti dengan berita asli sekolah sebelum dipublikasikan.\n"
+    + "   Berkas ini diekspor dari halaman admin (admin.html) pada "
+    + new Date().toISOString().slice(0, 10)
+    + ". Ganti berkas assets/js/berita.js dengan berkas ini, lalu push ke GitHub. */\n"
+    + "const BERITA = " + JSON.stringify(gabungan, null, 2) + ";\n\n"
+    + "const KATEGORI = " + JSON.stringify(KATEGORI) + ";\n\n"
+    + "function formatTanggal(iso) {\n"
+    + "  const bulan = [\"Januari\",\"Februari\",\"Maret\",\"April\",\"Mei\",\"Juni\",\"Juli\",\"Agustus\",\"September\",\"Oktober\",\"November\",\"Desember\"];\n"
+    + "  const p = iso.split(\"-\");\n"
+    + "  return parseInt(p[2], 10) + \" \" + bulan[parseInt(p[1], 10) - 1] + \" \" + p[0];\n"
+    + "}\n\n"
+    + "/* Berita tambahan tersimpan di localStorage (kunci smkn08_berita_tambahan_v1)\n"
+    + "   dan digabung di bawah ini. Hapus bagian ini bila portal hanya memakai data bawaan. */\n"
+    + "const KUNCI_BERITA_TAMBAHAN = \"smkn08_berita_tambahan_v1\";\n\n"
+    + "function escapeHtml(teks) {\n"
+    + "  return String(teks ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\");\n"
+    + "}\n\n"
+    + "function beritaPengguna() {\n"
+    + "  try { const data = JSON.parse(localStorage.getItem(KUNCI_BERITA_TAMBAHAN) || \"[]\"); return Array.isArray(data) ? data : []; }\n"
+    + "  catch (e) { return []; }\n"
+    + "}\n\n"
+    + "function simpanBeritaPengguna(daftar) { localStorage.setItem(KUNCI_BERITA_TAMBAHAN, JSON.stringify(daftar)); }\n\n"
+    + "function semuaBerita() {\n"
+    + "  const bawaan = BERITA.map(function (b) { return Object.assign({}, b, { status: b.status || \"terbit\", gambar: b.gambar || null }); });\n"
+    + "  const tambahan = beritaPengguna().map(function (b) { return Object.assign({}, b, { status: b.status || \"terbit\" }); });\n"
+    + "  return bawaan.concat(tambahan).sort(function (a, b) { if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal); return String(b.id).localeCompare(String(a.id)); });\n"
+    + "}\n\n"
+    + "function beritaTerbit() { return semuaBerita().filter(function (b) { return b.status === \"terbit\"; }); }\n";
+  const blob = new Blob([isiFile], { type: "text/javascript;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "berita.js";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  $("pesan-ekspor").textContent = "berita.js baru sudah diunduh (" + gabungan.length + " artikel)."
+    + (adaDataUrl ? " Perhatian: ada foto yang tersimpan sebagai data (base64) sehingga berkasnya besar — sebaiknya unggah foto itu ke GitHub lalu ganti dengan URL-nya." : "")
+    + " Ganti assets/js/berita.js dengan berkas ini, lalu push ke GitHub agar tayang untuk semua orang.";
+});
+
+isiForm(null);
+muatDaftar();
+</script>
+</body>
+</html>

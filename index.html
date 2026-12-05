@@ -37,6 +37,7 @@
     <a href="#" data-nav="Ekstrakurikuler">Ekstrakurikuler</a>
     <a href="#" data-nav="profil">Profil Sekolah</a>
     <a href="#" data-nav="kontak">Kontak</a>
+    <a href="admin.html">Admin</a>
   </div>
 </nav>
 
@@ -90,6 +91,7 @@
     <p>Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</p>
     <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
     <p>Versi demo statis — dapat dibuka tanpa server dan tanpa basis data. Berita bertanda CONTOH wajib diganti dengan berita asli sekolah sebelum dipublikasikan.</p>
+    <p><a href="admin.html" style="color:#f5b301">Admin / Tambah Berita</a></p>
   </div>
 </footer>
 
@@ -105,18 +107,21 @@ function kartuHTML(b) {
   const badge = b.contoh
     ? '<span class="badge contoh">CONTOH BERITA</span>'
     : '<span class="badge nyata">BERITA RESMI</span>';
+  const foto = b.gambar
+    ? '<img class="foto-berita" src="' + escapeHtml(b.gambar) + '" alt="">'
+    : '<div class="' + kelasGambar(b.kategori) + '">' + escapeHtml(b.kategori) + '</div>';
   return '<article class="kartu" onclick="bukaArtikel(' + b.id + ')" tabindex="0" onkeydown="if(event.key===\'Enter\')bukaArtikel(' + b.id + ')">'
-    + '<div class="' + kelasGambar(b.kategori) + '">' + b.kategori + '</div>'
+    + foto
     + '<div class="isi">' + badge
-    + '<h3>' + b.judul + '</h3>'
-    + '<p>' + b.ringkas + '</p>'
-    + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + b.penulis + '</div>'
+    + '<h3>' + escapeHtml(b.judul) + '</h3>'
+    + '<p>' + escapeHtml(b.ringkas) + '</p>'
+    + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + escapeHtml(b.penulis) + '</div>'
     + '</div></article>';
 }
 
 function tampilkanDaftar() {
   const q = (document.getElementById("cari").value || "").toLowerCase();
-  const list = BERITA.filter(function (b) {
+  const list = beritaTerbit().filter(function (b) {
     const cocokKategori = kategoriAktif === "Semua" || b.kategori === kategoriAktif;
     const cocokCari = !q || (b.judul + " " + b.ringkas + " " + b.kategori).toLowerCase().includes(q);
     return cocokKategori && cocokCari;
@@ -142,19 +147,21 @@ function filterKategori(k) {
 }
 
 function bukaArtikel(id) {
-  const b = BERITA.find(function (x) { return x.id === id; });
-  if (!b) return;
+  const b = semuaBerita().find(function (x) { return x.id === id; });
+  if (!b || b.status !== "terbit") return;
   const peringatan = b.contoh
     ? '<div class="peringatan">CONTOH BERITA — ganti dengan berita asli sekolah. Artikel ini hanya contoh dan belum boleh dianggap sebagai berita resmi sekolah.</div>' : "";
+  const fotoArtikel = b.gambar
+    ? '<img class="foto-artikel" src="' + escapeHtml(b.gambar) + '" alt="">' : "";
   document.getElementById("isi-artikel").innerHTML =
-    '<span class="badge">' + b.kategori + '</span> '
+    '<span class="badge">' + escapeHtml(b.kategori) + '</span> '
     + (b.contoh ? '<span class="badge contoh">CONTOH BERITA</span>' : '<span class="badge nyata">BERITA RESMI</span>')
-    + "<h2>" + b.judul + "</h2>"
-    + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + b.penulis + "</div>"
-    + peringatan
-    + b.isi.map(function (p) { return "<p>" + p + "</p>"; }).join("");
+    + "<h2>" + escapeHtml(b.judul) + "</h2>"
+    + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + escapeHtml(b.penulis) + "</div>"
+    + fotoArtikel + peringatan
+    + b.isi.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("");
   document.getElementById("berita-lainnya").innerHTML =
-    BERITA.filter(function (x) { return x.id !== id; }).slice(0, 3).map(kartuHTML).join("");
+    beritaTerbit().filter(function (x) { return x.id !== id; }).slice(0, 3).map(kartuHTML).join("");
   document.getElementById("halaman-beranda").style.display = "none";
   document.getElementById("halaman-artikel").style.display = "block";
   window.scrollTo(0, 0);

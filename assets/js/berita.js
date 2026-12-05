@@ -8,6 +8,8 @@ const BERITA = [
     kategori: "Perpustakaan",
     tanggal: "2026-11-30",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: false,
     ringkas: "Perpustakaan Nasional Republik Indonesia (Perpusnas) menyetujui permohonan verifikasi pendaftaran Perpustakaan SMK Negeri 08 Bombana.",
     isi: [
@@ -22,6 +24,8 @@ const BERITA = [
     kategori: "PPDB",
     tanggal: "2026-12-05",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: false,
     ringkas: "Informasi resmi Penerimaan Peserta Didik Baru (PPDB) SMK Negeri 08 Bombana akan segera diumumkan melalui portal ini dan Tata Usaha sekolah.",
     isi: [
@@ -36,6 +40,8 @@ const BERITA = [
     kategori: "Kegiatan",
     tanggal: "2026-11-28",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Kegiatan pramuka menjadi salah satu kegiatan pembinaan karakter siswa di sekolah.",
     isi: [
@@ -50,6 +56,8 @@ const BERITA = [
     kategori: "Kegiatan",
     tanggal: "2026-11-25",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Pentas seni menjadi wadah bagi siswa untuk menampilkan bakat seni dan budaya.",
     isi: [
@@ -64,6 +72,8 @@ const BERITA = [
     kategori: "Prestasi",
     tanggal: "2026-11-20",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Prestasi siswa menjadi kebanggaan sekolah dan motivasi bagi siswa lainnya.",
     isi: [
@@ -78,6 +88,8 @@ const BERITA = [
     kategori: "Ekstrakurikuler",
     tanggal: "2026-11-18",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Kegiatan ekstrakurikuler olahraga melatih kerja sama, sportivitas, dan kebugaran siswa.",
     isi: [
@@ -92,6 +104,8 @@ const BERITA = [
     kategori: "Perpustakaan",
     tanggal: "2026-11-15",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Perpustakaan sekolah menjadi tempat siswa membaca, belajar, dan mengembangkan budaya literasi.",
     isi: [
@@ -106,6 +120,8 @@ const BERITA = [
     kategori: "Pengumuman",
     tanggal: "2026-11-12",
     penulis: "Redaksi Portal Berita",
+    status: "terbit",
+    gambar: null,
     contoh: true,
     ringkas: "Pengumuman resmi sekolah disampaikan melalui portal berita ini dan Tata Usaha.",
     isi: [
@@ -122,4 +138,47 @@ function formatTanggal(iso) {
   const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
   const p = iso.split("-");
   return parseInt(p[2], 10) + " " + bulan[parseInt(p[1], 10) - 1] + " " + p[0];
+}
+
+/* --- Berita tambahan (diunggah lewat halaman admin, tersimpan di localStorage) ---
+   Berita bawaan di atas (id 1-8) TIDAK diubah di sini. Berita yang ditambah
+   lewat admin.html disimpan terpisah dengan kunci di bawah, lalu digabung
+   saat halaman dimuat. localStorage hanya berlaku di peramban/perangkat
+   itu — untuk dilihat semua orang, ekspor lewat admin.html lalu commit. */
+const KUNCI_BERITA_TAMBAHAN = "smkn08_berita_tambahan_v1";
+
+function escapeHtml(teks) {
+  return String(teks ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function beritaPengguna() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KUNCI_BERITA_TAMBAHAN) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+function simpanBeritaPengguna(daftar) {
+  localStorage.setItem(KUNCI_BERITA_TAMBAHAN, JSON.stringify(daftar));
+}
+
+/* Semua berita: bawaan (status terbit) + tambahan, urut tanggal terbaru. */
+function semuaBerita() {
+  const bawaan = BERITA.map(function (b) {
+    return Object.assign({}, b, { status: b.status || "terbit", gambar: b.gambar || null });
+  });
+  const tambahan = beritaPengguna().map(function (b) {
+    return Object.assign({}, b, { status: b.status || "terbit" });
+  });
+  return bawaan.concat(tambahan).sort(function (a, b) {
+    if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal);
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
+/* Hanya artikel Terbit yang tampil di portal publik. */
+function beritaTerbit() {
+  return semuaBerita().filter(function (b) { return b.status === "terbit"; });
 }
