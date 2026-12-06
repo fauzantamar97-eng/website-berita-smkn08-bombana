@@ -29,7 +29,7 @@ th{background:#0b2a5b;color:#fff}
 </div></div>
 <header class="masthead"><div class="wrap">
   <div class="logo" role="img" aria-label="Logo SMK Negeri 08 Bombana"></div>
-  <div><h1>Admin / Tambah Berita</h1><p>Portal Berita SMK Negeri 08 Bombana — demo statis.</p></div>
+  <div><h1>Admin / Tambah Berita</h1><p>Portal Berita SMK Negeri 08 Bombana.</p></div>
 </div></header>
 <nav class="menu"><div class="wrap">
   <a href="index.html">← Kembali ke Portal</a>
@@ -64,12 +64,12 @@ th{background:#0b2a5b;color:#fff}
 
 <div class="form-admin" id="konten-admin" hidden>
   <p style="text-align:right"><button class="btn-secondary" type="button" id="btn-keluar">Keluar</button></p>
+  <p id="status-firebase" class="hint">Memeriksa koneksi Firebase…</p>
   <div class="info"><b>Penting — baca dulu:</b> berita yang kamu tambah di halaman ini
-  <b>tersimpan di peramban/perangkat ini saja</b> (localStorage) dan langsung tampil di
-  daftar berita portal. Berita itu <b>belum terlihat oleh orang lain</b>. Supaya tayang
-  untuk semua orang di GitHub Pages, klik <b>“Unduh berita.js baru”</b> di bawah, ganti
-  berkas <code>static-demo/assets/js/berita.js</code> dengan berkas hasil unduhan itu,
-  lalu push ke GitHub.</div>
+  <b>langsung tersimpan ke Firebase (database online)</b> dan langsung tayang
+  untuk semua pembaca — tidak perlu lagi mengunduh berita.js. Salinan cadangan
+  tetap tersimpan di peramban ini (localStorage). Tombol
+  <b>“Unduh berita.js baru”</b> di bawah hanya untuk cadangan.</div>
 
   <h2 id="judul-form">Tambah Berita Baru</h2>
   <form id="form-berita">
@@ -104,7 +104,7 @@ th{background:#0b2a5b;color:#fff}
   </form>
 
   <h2 class="judul-seksi">Berita yang Kamu Tambahkan</h2>
-  <p class="hint">Berita di bawah ini tersimpan di peramban ini. Artikel Draf tidak tampil di portal publik, tapi tetap terlihat di sini.</p>
+  <p class="hint">Berita di bawah ini tersimpan di Firebase dan langsung tayang untuk semua pembaca. Artikel Draf tidak tampil di portal publik, tapi tetap terlihat di sini.</p>
   <div id="daftar-tambahan"></div>
   <p>
     <button class="btn" type="button" id="unduh">Unduh berita.js baru</button>
@@ -113,10 +113,11 @@ th{background:#0b2a5b;color:#fff}
   </p>
   <p id="pesan-ekspor" class="hint"></p>
 
-  <h2 class="judul-seksi">Berita Bawaan</h2>
-  <p class="hint">Semua 8 berita bawaan sudah <b>dihapus</b> pada 5 Desember 2026 atas permintaan Muhamad
-  (cadangannya tersimpan di luar situs). Berita baru ditambahkan lewat formulir di atas dan
-  tersimpan di <code>assets/js/berita.js</code> setelah diekspor dan di-push ke GitHub.</p>
+  <h2 class="judul-seksi">Berita Bawaan (Cadangan di berita.js)</h2>
+  <p class="hint">Berita di bawah ini adalah cadangan yang tersimpan di berkas
+  <code>assets/js/berita.js</code> — dipakai portal bila Firebase kosong atau
+  tidak bisa dimuat. Bila judulnya juga muncul di daftar Firebase di atas,
+  yang tayang adalah versi Firebase-nya.</p>
   <div id="daftar-bawaan"></div>
 
   <h2 class="judul-seksi">Ganti Kata Sandi Admin</h2>
@@ -134,6 +135,8 @@ th{background:#0b2a5b;color:#fff}
   <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
 </div></footer>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="assets/js/berita.js"></script>
 <script>
 const $ = function (id) { return document.getElementById(id); };
@@ -173,6 +176,7 @@ async function hashSandi(teks) {
 function tampilkanAdmin() {
   $("layar-login").hidden = true;
   $("konten-admin").hidden = false;
+  perbaruiStatusFirebase();
   isiForm(null);
   muatDaftar();
 }
@@ -305,8 +309,38 @@ $("gambar-file").addEventListener("change", function () {
   baca.readAsDataURL(f);
 });
 
-$("form-berita").addEventListener("submit", function (e) {
+/* Daftar berita yang dikelola admin: dari Firebase + salinan localStorage
+   (dedup berdasarkan id, Firebase menang). Berita bawaan di BERITA tidak
+   termasuk di sini. */
+function beritaAdmin() {
+  const dariFirebase = beritaDariFirebase().map(normalisasiBerita).filter(Boolean);
+  const lokal = beritaPengguna().map(normalisasiBerita).filter(Boolean);
+  return urutkanBerita(gabungDedup(dariFirebase.concat(lokal)));
+}
+
+function perbaruiStatusFirebase() {
+  const el = $("status-firebase");
+  if (!el) return;
+  if (firebaseStatus === "terhubung") {
+    el.textContent = "Terhubung ke Firebase — berita yang disimpan langsung tayang untuk semua pembaca.";
+    el.style.color = "#067647";
+  } else if (firebaseStatus === "gagal") {
+    el.textContent = "Tidak terhubung ke Firebase — berita hanya tersimpan di peramban ini dan belum tayang untuk orang lain. Periksa koneksi internet, lalu muat ulang halaman ini.";
+    el.style.color = "#b42318";
+  } else {
+    el.textContent = "Memeriksa koneksi Firebase…";
+    el.style.color = "";
+  }
+}
+
+window.__onBeritaFirebase = function () {
+  perbaruiStatusFirebase();
+  if (!$("konten-admin").hidden) muatDaftar();
+};
+
+$("form-berita").addEventListener("submit", async function (e) {
   e.preventDefault();
+  const tombol = e.target.querySelector('button[type="submit"]');
   const judul = $("judul").value.trim();
   const isi = $("isi").value.split("\n").map(function (p) { return p.trim(); }).filter(Boolean);
   if (!judul || !isi.length) { $("pesan").textContent = "Judul dan isi berita wajib diisi."; return; }
@@ -324,23 +358,37 @@ $("form-berita").addEventListener("submit", function (e) {
     ringkas: isi[0].length > 150 ? isi[0].slice(0, 150) + "…" : isi[0],
     isi: isi
   };
+  if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan…"; }
+  $("pesan").textContent = "";
+  $("pesan-ekspor").textContent = "";
+  /* Cadangan lokal selalu disimpan dulu supaya tidak hilang bila Firebase gagal. */
   let daftar = beritaPengguna();
   if (idEdit) {
-    daftar = daftar.map(function (x) { return x.id === idEdit ? artikel : x; });
+    const ada = daftar.some(function (x) { return x.id === idEdit; });
+    daftar = ada ? daftar.map(function (x) { return x.id === idEdit ? artikel : x; }) : daftar.concat([artikel]);
   } else {
     daftar.push(artikel);
   }
-  simpanBeritaPengguna(daftar);
-  $("pesan").textContent = "";
+  try { simpanBeritaPengguna(daftar); } catch (err) { /* localStorage penuh/diblokir: lanjut ke Firebase */ }
+  try {
+    await tulisBeritaFirebase(artikel);
+    $("pesan-ekspor").textContent = "Tersimpan di Firebase — berita ini langsung tayang untuk semua pembaca.";
+    $("pesan-ekspor").style.color = "#067647";
+  } catch (err) {
+    $("pesan").textContent = "Gagal menyimpan ke Firebase (" + (err && err.message ? err.message : "galat tidak diketahui") + "). Berita hanya tersimpan di peramban ini — periksa koneksi internet lalu simpan ulang.";
+    if (tombol) { tombol.disabled = false; tombol.textContent = "Simpan Berita"; }
+    muatDaftar();
+    return;
+  }
+  if (tombol) { tombol.disabled = false; tombol.textContent = "Simpan Berita"; }
   isiForm(null);
   muatDaftar();
-  $("pesan-ekspor").textContent = "Tersimpan. Berita sudah tampil di portal di peramban ini — ekspor berita.js bila ingin tayang untuk semua orang.";
 });
 
 $("batal").addEventListener("click", function () { isiForm(null); $("gambar-file").value = ""; $("pesan").textContent = ""; });
 
 function muatDaftar() {
-  const tambahan = beritaPengguna().slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
+  const tambahan = beritaAdmin();
   $("daftar-tambahan").innerHTML = tambahan.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>"
     + tambahan.map(function (b) {
         return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : "")
@@ -349,13 +397,16 @@ function muatDaftar() {
           + '<td><button type="button" data-aksi="ubah" data-id="' + b.id + '">Ubah</button> '
           + '<button type="button" data-aksi="hapus" data-id="' + b.id + '">Hapus</button></td></tr>';
       }).join("") + "</table>"
-    : "<p>Belum ada berita tambahan di peramban ini.</p>";
-  $("daftar-bawaan").innerHTML = BERITA.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
-    + BERITA.map(function (b) {
+    : "<p>Belum ada berita tambahan di Firebase maupun di peramban ini.</p>";
+  const idDiFirebase = {};
+  beritaDariFirebase().forEach(function (b) { idDiFirebase[String(b.id)] = true; });
+  const bawaan = BERITA.filter(function (b) { return !idDiFirebase[String(b.id)]; });
+  $("daftar-bawaan").innerHTML = bawaan.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th></tr>"
+    + bawaan.map(function (b) {
         return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : ' <span class="badge nyata">RESMI</span>')
           + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
           + '<td><span class="badge nyata">Terbit</span></td></tr>';
-      }).join("") + "</table>" : "<p>Tidak ada berita bawaan.</p>";
+      }).join("") + "</table>" : "<p>Tidak ada berita bawaan — semuanya sudah ada di Firebase.</p>";
 }
 
 /* Hapus/Ubah lewat delegasi klik (tanpa onclick inline dan tanpa dialog
@@ -370,7 +421,7 @@ $("daftar-tambahan").addEventListener("click", function (e) {
   const id = Number(tombol.getAttribute("data-id"));
   const aksi = tombol.getAttribute("data-aksi");
   if (aksi === "ubah") {
-    const b = beritaPengguna().find(function (x) { return x.id === id; });
+    const b = semuaBerita().find(function (x) { return x.id === id; });
     if (b) isiForm(b);
     return;
   }
@@ -388,17 +439,26 @@ $("daftar-tambahan").addEventListener("click", function (e) {
   }
   clearTimeout(hapusSiapTimer);
   hapusSiapId = null;
-  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
+  try { simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; })); } catch (err) { /* abaikan */ }
+  hapusBeritaFirebase(id).then(function () {
+    $("pesan-ekspor").textContent = "Berita sudah dihapus dari Firebase dan tidak lagi tayang.";
+    $("pesan-ekspor").style.color = "";
+    muatDaftar();
+  }, function (err) {
+    $("pesan-ekspor").textContent = "Berita dihapus dari peramban ini, tapi GAGAL dihapus dari Firebase (" + (err && err.message ? err.message : "galat tidak diketahui") + ") — berita masih tayang untuk orang lain. Periksa koneksi lalu hapus lagi.";
+    $("pesan-ekspor").style.color = "#b42318";
+    muatDaftar();
+  });
   muatDaftar();
-  $("pesan-ekspor").textContent = "Berita sudah dihapus dari peramban ini.";
 });
 /* Dipakai bila ada kode lain yang memanggilnya; hapus langsung tanpa dialog. */
 window.hapusBerita = function (id) {
-  simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; }));
+  try { simpanBeritaPengguna(beritaPengguna().filter(function (x) { return x.id !== id; })); } catch (err) { /* abaikan */ }
+  hapusBeritaFirebase(id).catch(function () { /* pesan gagal ditangani pemanggil */ });
   muatDaftar();
 };
 window.ubahBerita = function (id) {
-  const b = beritaPengguna().find(function (x) { return x.id === id; });
+  const b = semuaBerita().find(function (x) { return x.id === id; });
   if (b) isiForm(b);
 };
 
@@ -416,63 +476,63 @@ $("hapus-semua").addEventListener("click", function () {
   clearTimeout(hapusSemuaTimer);
   hapusSemuaSiap = false;
   tombol.textContent = "Hapus Semua Berita Tambahan";
-  simpanBeritaPengguna([]);
+  try { simpanBeritaPengguna([]); } catch (err) { /* abaikan */ }
+  hapusSemuaBeritaFirebase().then(function () {
+    $("pesan-ekspor").textContent = "Semua berita tambahan sudah dihapus dari Firebase.";
+    $("pesan-ekspor").style.color = "";
+    muatDaftar();
+  }, function (err) {
+    $("pesan-ekspor").textContent = "Berita tambahan dihapus dari peramban ini, tapi GAGAL dihapus dari Firebase (" + (err && err.message ? err.message : "galat tidak diketahui") + ") — berita masih tayang untuk orang lain. Periksa koneksi lalu hapus lagi.";
+    $("pesan-ekspor").style.color = "#b42318";
+    muatDaftar();
+  });
   muatDaftar();
-  $("pesan-ekspor").textContent = "Semua berita tambahan sudah dihapus dari peramban ini.";
 });
 
 $("salin").addEventListener("click", function () {
-  const teks = JSON.stringify(beritaPengguna(), null, 2);
+  const teks = JSON.stringify(beritaAdmin(), null, 2);
   const salin = function () { $("pesan-ekspor").textContent = "JSON berita tambahan sudah disalin."; };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(teks).then(salin, function () { $("pesan-ekspor").textContent = "Gagal menyalin otomatis — salin manual dari unduhan."; });
   } else { $("pesan-ekspor").textContent = "Peramban ini tidak mendukung salin otomatis."; }
 });
 
+/* Ekspor cadangan berita.js: baca berkas berita.js yang sedang dipakai halaman
+   ini, ganti blok BERITA di antara marker == BERITA-AWAL == / == BERITA-AKHIR ==
+   dengan data gabungan saat ini, lalu unduh. Cara ini memastikan berkas hasil
+   ekspor selalu memakai kode terbaru (termasuk integrasi Firebase), bukan
+   salinan kode lama. Bila berkas tidak bisa dibaca, ekspor dibatalkan dengan
+   pesan yang terlihat — tidak dibuat berkas setengah jadi. */
 $("unduh").addEventListener("click", function () {
   const gabungan = semuaBerita();
   const adaDataUrl = gabungan.some(function (b) { return b.gambar && b.gambar.indexOf("data:") === 0; });
-  const isiFile = "/* Data berita Portal Berita SMK Negeri 08 Bombana (versi statis).\n"
-    + "   Berita bawaan sudah dihapus (5 Des 2026); isi berkas ini adalah berita\n"
-    + "   yang ditambahkan lewat halaman admin.\n"
-    + "   Berkas ini diekspor dari halaman admin (admin.html) pada "
-    + new Date().toISOString().slice(0, 10)
-    + ". Ganti berkas assets/js/berita.js dengan berkas ini, lalu push ke GitHub. */\n"
-    + "const BERITA = " + JSON.stringify(gabungan, null, 2) + ";\n\n"
-    + "const KATEGORI = " + JSON.stringify(KATEGORI) + ";\n\n"
-    + "function formatTanggal(iso) {\n"
-    + "  const bulan = [\"Januari\",\"Februari\",\"Maret\",\"April\",\"Mei\",\"Juni\",\"Juli\",\"Agustus\",\"September\",\"Oktober\",\"November\",\"Desember\"];\n"
-    + "  const p = iso.split(\"-\");\n"
-    + "  return parseInt(p[2], 10) + \" \" + bulan[parseInt(p[1], 10) - 1] + \" \" + p[0];\n"
-    + "}\n\n"
-    + "/* Berita tambahan tersimpan di localStorage (kunci smkn08_berita_tambahan_v1)\n"
-    + "   dan digabung di bawah ini. Hapus bagian ini bila portal hanya memakai data bawaan. */\n"
-    + "const KUNCI_BERITA_TAMBAHAN = \"smkn08_berita_tambahan_v1\";\n\n"
-    + "function escapeHtml(teks) {\n"
-    + "  return String(teks ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\");\n"
-    + "}\n\n"
-    + "function beritaPengguna() {\n"
-    + "  try { const data = JSON.parse(localStorage.getItem(KUNCI_BERITA_TAMBAHAN) || \"[]\"); return Array.isArray(data) ? data : []; }\n"
-    + "  catch (e) { return []; }\n"
-    + "}\n\n"
-    + "function simpanBeritaPengguna(daftar) { localStorage.setItem(KUNCI_BERITA_TAMBAHAN, JSON.stringify(daftar)); }\n\n"
-    + "function semuaBerita() {\n"
-    + "  const bawaan = BERITA.map(function (b) { return Object.assign({}, b, { status: b.status || \"terbit\", gambar: b.gambar || null }); });\n"
-    + "  const tambahan = beritaPengguna().map(function (b) { return Object.assign({}, b, { status: b.status || \"terbit\" }); });\n"
-    + "  return bawaan.concat(tambahan).sort(function (a, b) { if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal); return String(b.id).localeCompare(String(a.id)); });\n"
-    + "}\n\n"
-    + "function beritaTerbit() { return semuaBerita().filter(function (b) { return b.status === \"terbit\"; }); }\n";
-  const blob = new Blob([isiFile], { type: "text/javascript;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "berita.js";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  $("pesan-ekspor").textContent = "berita.js baru sudah diunduh (" + gabungan.length + " artikel)."
-    + (adaDataUrl ? " Perhatian: ada foto yang tersimpan sebagai data (base64) sehingga berkasnya besar — sebaiknya unggah foto itu ke GitHub lalu ganti dengan URL-nya." : "")
-    + " Ganti assets/js/berita.js dengan berkas ini, lalu push ke GitHub agar tayang untuk semua orang.";
+  $("pesan-ekspor").textContent = "Menyiapkan berita.js cadangan…";
+  $("pesan-ekspor").style.color = "";
+  fetch("assets/js/berita.js", { cache: "no-store" }).then(function (res) {
+    if (!res.ok) throw new Error("berkas berita.js tidak ditemukan (HTTP " + res.status + ")");
+    return res.text();
+  }).then(function (teks) {
+    const awal = teks.indexOf("/* == BERITA-AWAL == */");
+    const akhir = teks.indexOf("/* == BERITA-AKHIR == */");
+    if (awal === -1 || akhir === -1 || akhir <= awal) throw new Error("marker BERITA tidak ditemukan di berita.js");
+    const kepala = teks.slice(0, awal + "/* == BERITA-AWAL == */".length);
+    const ekor = teks.slice(akhir);
+    const isiFile = kepala + "\nconst BERITA = " + JSON.stringify(gabungan, null, 2) + ";\n" + ekor;
+    const blob = new Blob([isiFile], { type: "text/javascript;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "berita.js";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    $("pesan-ekspor").textContent = "berita.js cadangan sudah diunduh (" + gabungan.length + " artikel)."
+      + (adaDataUrl ? " Perhatian: ada foto yang tersimpan sebagai data (base64) sehingga berkasnya besar." : "")
+      + " Ini hanya cadangan — berita sudah tayang lewat Firebase, tidak perlu mengganti berkas di GitHub.";
+  }).catch(function (err) {
+    $("pesan-ekspor").textContent = "Gagal membuat berita.js cadangan (" + (err && err.message ? err.message : "galat tidak diketahui") + "). Ekspor dibatalkan — berita di Firebase tidak terpengaruh.";
+    $("pesan-ekspor").style.color = "#b42318";
+  });
 });
 
 if (sessionStorage.getItem(KUNCI_SESI) === "1" && localStorage.getItem(KUNCI_HASH)) { tampilkanAdmin(); } else { aturLayarLogin(); }

@@ -2,6 +2,7 @@
    Berita bawaan sudah dihapus (5 Des 2026); isi berkas ini adalah berita
    yang ditambahkan lewat halaman admin.
    Berkas ini diekspor dari halaman admin (admin.html) pada 2026-12-06. Ganti berkas assets/js/berita.js dengan berkas ini, lalu push ke GitHub. */
+/* == BERITA-AWAL == */
 const BERITA = [
   {
     "id": 1796491200090,
@@ -70,6 +71,7 @@ const BERITA = [
     ]
   }
 ];
+/* == BERITA-AKHIR == */
 
 const KATEGORI = ["Semua","Pengumuman","Prestasi","Kegiatan","PPDB","Perpustakaan","Ekstrakurikuler"];
 
@@ -94,10 +96,137 @@ function beritaPengguna() {
 
 function simpanBeritaPengguna(daftar) { localStorage.setItem(KUNCI_BERITA_TAMBAHAN, JSON.stringify(daftar)); }
 
+/* === Firebase Realtime Database ===
+   Sumber utama berita: node "berita" di Firebase. BERITA di atas dipakai
+   sebagai cadangan bila Firebase kosong atau gagal dimuat (mis. CDN
+   terblokir / offline), sehingga portal tetap menampilkan berita lama.
+   Login admin di halaman ini hanya menghalangi pengunjung biasa — rules
+   database saat ini public read/write, jadi siapa pun yang tahu URL
+   database bisa membaca/menulis/menghapus. Lihat FIREBASE.md. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAIq-tW-V34ON7hxW-sE29oQm0CFFpqWCI",
+  authDomain: "portal-berita-smkn08-bombana.firebaseapp.com",
+  databaseURL: "https://portal-berita-smkn08-bombana-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "portal-berita-smkn08-bombana",
+  storageBucket: "portal-berita-smkn08-bombana.firebasestorage.app",
+  messagingSenderId: "805908999377",
+  appId: "1:805908999377:web:2acfed5a8077f75f1029f0"
+};
+
+let beritaFirebase = null; /* null = belum dimuat / gagal; array = data dari Firebase */
+let firebaseStatus = "memuat"; /* "memuat" | "terhubung" | "gagal" */
+
+function normalisasiBerita(b) {
+  if (!b || typeof b !== "object" || b.judul == null) return null;
+  return {
+    id: b.id,
+    judul: String(b.judul),
+    kategori: b.kategori || "Pengumuman",
+    tanggal: b.tanggal || "",
+    penulis: b.penulis || "Redaksi Portal Berita",
+    status: b.status || "terbit",
+    contoh: !!b.contoh,
+    gambar: b.gambar || null,
+    ringkas: b.ringkas || "",
+    isi: Array.isArray(b.isi) ? b.isi.map(String) : (b.isi ? [String(b.isi)] : [])
+  };
+}
+
+function gabungDedup(daftar) {
+  const seen = {};
+  const out = [];
+  daftar.forEach(function (b) {
+    const k = String(b.id);
+    if (!seen[k]) { seen[k] = true; out.push(b); }
+  });
+  return out;
+}
+
+function urutkanBerita(daftar) {
+  return daftar.slice().sort(function (a, b) {
+    if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal);
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
 function semuaBerita() {
-  const bawaan = BERITA.map(function (b) { return Object.assign({}, b, { status: b.status || "terbit", gambar: b.gambar || null }); });
-  const tambahan = beritaPengguna().map(function (b) { return Object.assign({}, b, { status: b.status || "terbit" }); });
-  return bawaan.concat(tambahan).sort(function (a, b) { if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal); return String(b.id).localeCompare(String(a.id)); });
+  const tambahan = beritaPengguna().map(normalisasiBerita).filter(Boolean);
+  if (beritaFirebase && beritaFirebase.length) {
+    /* Firebase aktif dan berisi data: Firebase menang atas salinan lokal. */
+    return urutkanBerita(gabungDedup(beritaFirebase.concat(tambahan)));
+  }
+  /* Firebase kosong / belum dimuat / gagal: pakai BERITA lokal + tambahan. */
+  const bawaan = BERITA.map(function (b) {
+    return normalisasiBerita(Object.assign({}, b, { status: b.status || "terbit", gambar: b.gambar || null }));
+  }).filter(Boolean);
+  return urutkanBerita(gabungDedup(bawaan.concat(tambahan)));
 }
 
 function beritaTerbit() { return semuaBerita().filter(function (b) { return b.status === "terbit"; }); }
+
+/* Daftar berita yang berasal dari Firebase saja (untuk halaman admin). */
+function beritaDariFirebase() { return beritaFirebase ? beritaFirebase.slice() : []; }
+
+function firebaseDB() {
+  try {
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return null;
+    return firebase.database();
+  } catch (e) { return null; }
+}
+
+function tulisBeritaFirebase(artikel) {
+  const db = firebaseDB();
+  if (!db) return Promise.reject(new Error("Firebase belum terhubung"));
+  return db.ref("berita/" + artikel.id).set(JSON.parse(JSON.stringify(artikel)));
+}
+
+function hapusBeritaFirebase(id) {
+  const db = firebaseDB();
+  if (!db) return Promise.reject(new Error("Firebase belum terhubung"));
+  return db.ref("berita/" + id).remove();
+}
+
+function hapusSemuaBeritaFirebase() {
+  const db = firebaseDB();
+  if (!db) return Promise.reject(new Error("Firebase belum terhubung"));
+  return db.ref("berita").remove();
+}
+
+function beriTahuFirebaseBerubah() {
+  if (typeof window !== "undefined" && typeof window.__onBeritaFirebase === "function") {
+    try { window.__onBeritaFirebase(); } catch (e) { /* biarkan tampilan lama */ }
+  }
+}
+
+function muatFirebase() {
+  if (typeof firebase === "undefined") { firebaseStatus = "gagal"; beriTahuFirebaseBerubah(); return; }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database();
+    db.ref("berita").on("value", function (snap) {
+      const val = snap.val();
+      beritaFirebase = [];
+      if (val && typeof val === "object") {
+        Object.keys(val).forEach(function (k) {
+          const b = normalisasiBerita(val[k]);
+          if (b) beritaFirebase.push(b);
+        });
+      }
+      firebaseStatus = "terhubung";
+      beriTahuFirebaseBerubah();
+    }, function () {
+      firebaseStatus = "gagal";
+      beriTahuFirebaseBerubah();
+    });
+    /* Bila Firebase tidak menjawab dalam 10 detik, anggap gagal supaya
+       status di admin jujur — tampilan tetap memakai BERITA lokal. */
+    setTimeout(function () {
+      if (firebaseStatus === "memuat") { firebaseStatus = "gagal"; beriTahuFirebaseBerubah(); }
+    }, 10000);
+  } catch (e) {
+    firebaseStatus = "gagal";
+    beriTahuFirebaseBerubah();
+  }
+}
+
+muatFirebase();

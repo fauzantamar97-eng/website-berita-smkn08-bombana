@@ -85,11 +85,13 @@
     <p><b>Portal Berita SMK Negeri 08 Bombana</b> — NPSN 70004747</p>
     <p>Jl. Poros Sikelli–Dongkala, Ulungkura, Kabaena Tengah, Kab. Bombana, Sulawesi Tenggara 93783</p>
     <p>Kontak resmi: segera diumumkan — datang langsung ke Tata Usaha.</p>
-    <p>Versi demo statis — dapat dibuka tanpa server dan tanpa basis data.</p>
+    <p>Berita dimuat dari Firebase Realtime Database — berita yang ditambah lewat Admin langsung tayang untuk semua pembaca.</p>
     <p><a href="admin.html" style="color:#f5b301">Admin / Tambah Berita</a></p>
   </div>
 </footer>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="assets/js/berita.js"></script>
 <script>
 let kategoriAktif = "Semua";
@@ -203,6 +205,18 @@ function aturHero() {
 aturHero();
 tampilkanChip();
 tampilkanDaftar();
+
+/* Bila Firebase sudah sempat memuat sebelum hook ini dipasang, segarkan
+   sekali lagi dari data Firebase; kalau belum, onValue di berita.js akan
+   memanggil hook ini saat datanya tiba. */
+window.__onBeritaFirebase = function () {
+  aturHero();
+  tampilkanDaftar();
+};
+if (typeof firebaseStatus !== "undefined" && firebaseStatus === "terhubung") {
+  aturHero();
+  tampilkanDaftar();
+}
 </script>
 </body>
 </html>
