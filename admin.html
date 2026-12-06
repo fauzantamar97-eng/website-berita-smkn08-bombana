@@ -358,6 +358,15 @@ $("form-berita").addEventListener("submit", async function (e) {
     ringkas: isi[0].length > 150 ? isi[0].slice(0, 150) + "…" : isi[0],
     isi: isi
   };
+  /* Jumlah pengunjung tidak boleh ikut terhapus saat berita diubah:
+     simpan ulang angka lama, karena tulisBeritaFirebase memakai set()
+     yang menimpa seluruh node artikel. Berita baru mulai dari 0. */
+  if (idEdit) {
+    const lama = semuaBerita().find(function (x) { return x.id === idEdit; });
+    artikel.dilihat = lama && lama.dilihat ? lama.dilihat : 0;
+  } else {
+    artikel.dilihat = 0;
+  }
   if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan…"; }
   $("pesan").textContent = "";
   $("pesan-ekspor").textContent = "";
@@ -389,11 +398,12 @@ $("batal").addEventListener("click", function () { isiForm(null); $("gambar-file
 
 function muatDaftar() {
   const tambahan = beritaAdmin();
-  $("daftar-tambahan").innerHTML = tambahan.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>"
+  $("daftar-tambahan").innerHTML = tambahan.length ? "<table><tr><th>Judul</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Dilihat</th><th>Aksi</th></tr>"
     + tambahan.map(function (b) {
         return "<tr><td>" + escapeHtml(b.judul) + (b.contoh ? ' <span class="badge contoh">CONTOH</span>' : "")
           + "</td><td>" + escapeHtml(b.kategori) + "</td><td>" + escapeHtml(b.tanggal) + "</td>"
           + '<td><span class="badge ' + (b.status === "draf" ? "draf" : "nyata") + '">' + (b.status === "draf" ? "Draf" : "Terbit") + "</span></td>"
+          + "<td>" + formatDilihat(b.dilihat) + " kali</td>"
           + '<td><button type="button" data-aksi="ubah" data-id="' + b.id + '">Ubah</button> '
           + '<button type="button" data-aksi="hapus" data-id="' + b.id + '">Hapus</button></td></tr>';
       }).join("") + "</table>"

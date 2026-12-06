@@ -118,7 +118,7 @@ function kartuHTML(b) {
     + '<div class="isi">' + badge
     + '<h3>' + escapeHtml(b.judul) + '</h3>'
     + '<p>' + escapeHtml(b.ringkas) + '</p>'
-    + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + escapeHtml(b.penulis) + '</div>'
+    + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + escapeHtml(b.penulis) + ' &middot; ' + infoDilihat(b) + '</div>'
     + tombolBagikanHTML(b, false)
     + '</div></article>';
 }
@@ -163,10 +163,11 @@ function bukaArtikel(id) {
     '<span class="badge">' + escapeHtml(b.kategori) + '</span> '
     + (b.contoh ? '<span class="badge contoh">CONTOH BERITA</span>' : '<span class="badge nyata">BERITA RESMI</span>')
     + "<h2>" + escapeHtml(b.judul) + "</h2>"
-    + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + escapeHtml(b.penulis) + "</div>"
+    + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + escapeHtml(b.penulis) + " &middot; " + infoDilihat(b) + "</div>"
     + fotoArtikel + peringatan
     + b.isi.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("")
     + tombolBagikanHTML(b, false);
+  catatDilihat(b.id);
   document.getElementById("berita-lainnya").innerHTML =
     beritaTerbit().filter(function (x) { return x.id !== id; }).slice(0, 3).map(kartuHTML).join("");
   document.getElementById("halaman-beranda").style.display = "none";
@@ -209,6 +210,7 @@ function aturHero() {
   }
   el.innerHTML = "<h2>" + escapeHtml(utama.judul) + "</h2>"
     + "<p>" + escapeHtml(utama.ringkas) + "</p>"
+    + '<div class="meta">' + infoDilihat(utama) + "</div>"
     + '<a class="btn" href="#" onclick="bukaArtikel(' + utama.id + '); return false;">Baca Selengkapnya</a>'
     + tombolBagikanHTML(utama, true);
 }

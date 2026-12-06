@@ -128,8 +128,41 @@ function normalisasiBerita(b) {
     contoh: !!b.contoh,
     gambar: b.gambar || null,
     ringkas: b.ringkas || "",
-    isi: Array.isArray(b.isi) ? b.isi.map(String) : (b.isi ? [String(b.isi)] : [])
+    isi: Array.isArray(b.isi) ? b.isi.map(String) : (b.isi ? [String(b.isi)] : []),
+    dilihat: Math.max(0, Number(b.dilihat) || 0)
   };
+}
+
+/* Jumlah pengunjung per berita: "1.234 kali dibaca". */
+function formatDilihat(n) {
+  try { return Math.max(0, Number(n) || 0).toLocaleString("id-ID"); }
+  catch (e) { return String(Math.max(0, Number(n) || 0)); }
+}
+
+function infoDilihat(b) {
+  return formatDilihat(b && b.dilihat ? b.dilihat : 0) + " kali dibaca";
+}
+
+/* Catat satu kunjungan ke artikel yang dibuka. Dihitung sekali per
+   artikel per sesi peramban (sessionStorage) supaya satu pembaca yang
+   membuka-tutup artikel yang sama tidak menggelembungkan angka.
+   Hanya untuk artikel yang memang ada di Firebase — artikel yang
+   hanya ada di cadangan lokal tidak dicatat supaya tidak tercipta
+   node yatim di database. Transaksi Firebase membuat penambahan
+   aman walau banyak pembaca membuka bersamaan. */
+function catatDilihat(id) {
+  try {
+    var sudah = JSON.parse(sessionStorage.getItem("dilihat-sesi") || "[]");
+    if (sudah.indexOf(String(id)) !== -1) return;
+    sudah.push(String(id));
+    sessionStorage.setItem("dilihat-sesi", JSON.stringify(sudah));
+  } catch (e) { /* lanjut tanpa penjaga sesi */ }
+  if (!beritaFirebase || !beritaFirebase.some(function (x) { return String(x.id) === String(id); })) return;
+  var db = firebaseDB();
+  if (!db) return;
+  db.ref("berita/" + id + "/dilihat").transaction(function (nilai) {
+    return (typeof nilai === "number" ? nilai : 0) + 1;
+  });
 }
 
 function gabungDedup(daftar) {
