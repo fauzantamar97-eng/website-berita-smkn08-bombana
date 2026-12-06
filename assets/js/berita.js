@@ -8,7 +8,7 @@ const BERITA = [
     "id": 1796491200090,
     "judul": "GURU SMK NEGERI 8 BOMBANA UKIR PRESTASI DI EDUTECH CREATIVE FESTIVAL BTIKP 2026, RAIH JUARA 2 KATEGORI GIM EDUKASI",
     "kategori": "Prestasi",
-    "tanggal": "2026-12-27",
+    "tanggal": "2026-11-27",
     "penulis": "Redaksi Portal SMKN 08 Bombana",
     "status": "terbit",
     "contoh": false,
