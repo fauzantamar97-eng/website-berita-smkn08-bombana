@@ -232,3 +232,95 @@ function muatFirebase() {
 }
 
 muatFirebase();
+
+/* === Berbagi berita ===
+   Deep link artikel: SITE_URL + "?berita=<id>". Tautan ini membuka
+   langsung tampilan detail artikel (lihat bukaDariTautan di index.html).
+   Semua tombol bagikan memakai label teks, tanpa emoji. */
+const SITE_URL = "https://fauzantamar97-eng.github.io/website-berita-smkn08-bombana/";
+
+function tautanArtikel(id) {
+  return SITE_URL + "?berita=" + encodeURIComponent(String(id));
+}
+
+function teksBagikan(b) {
+  return b.judul + " — Portal Berita SMK Negeri 08 Bombana\n" + tautanArtikel(b.id);
+}
+
+function urlBagikanWA(b) {
+  return "https://wa.me/?text=" + encodeURIComponent(teksBagikan(b));
+}
+
+function urlBagikanFB(b) {
+  return "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(tautanArtikel(b.id));
+}
+
+function urlBagikanTG(b) {
+  return "https://t.me/share/url?url=" + encodeURIComponent(tautanArtikel(b.id)) + "&text=" + encodeURIComponent(b.judul);
+}
+
+/* Umpan balik yang terlihat di halaman (toast), tanpa alert() native. */
+let timerToast = null;
+function tampilkanToast(pesan) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = pesan;
+  el.classList.add("tampil");
+  if (timerToast) clearTimeout(timerToast);
+  timerToast = setTimeout(function () { el.classList.remove("tampil"); }, 2500);
+}
+
+function salinTautanFallback(url, ok, gagal) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let sukses = false;
+    try { sukses = document.execCommand("copy"); } catch (e) { sukses = false; }
+    document.body.removeChild(ta);
+    if (sukses) ok(); else gagal();
+  } catch (e) { gagal(); }
+}
+
+function salinTautan(id) {
+  const url = tautanArtikel(id);
+  function ok() { tampilkanToast("Tautan disalin"); }
+  function gagal() { tampilkanToast("Tautan gagal disalin — coba lagi"); }
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(ok, function () { salinTautanFallback(url, ok, gagal); });
+  } else {
+    salinTautanFallback(url, ok, gagal);
+  }
+}
+
+function bagikanArtikel(id) {
+  const b = semuaBerita().find(function (x) { return String(x.id) === String(id); });
+  if (!b) return;
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    navigator.share({ title: b.judul, text: b.judul + " — Portal Berita SMK Negeri 08 Bombana", url: tautanArtikel(id) })
+      .catch(function (e) {
+        if (e && e.name !== "AbortError") tampilkanToast("Berbagi gagal — pakai tombol WhatsApp, Facebook, atau Telegram.");
+      });
+  }
+}
+
+/* Baris tombol bagikan untuk satu artikel. "diHero" = tampil di atas
+   latar gelap hero. stopPropagation di wadah mencegah kartu berita
+   terbuka saat tombol bagikan diklik; onkeydown juga dihentikan supaya
+   tombol Enter pada tombol bagikan tidak ikut membuka artikel. */
+function tombolBagikanHTML(b, diHero) {
+  const kelas = "bagikan" + (diHero ? " bagikan-hero" : "");
+  let html = '<div class="' + kelas + '" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">'
+    + '<span class="bagikan-label">Bagikan:</span>'
+    + '<a class="tombol-bagikan" href="' + escapeHtml(urlBagikanWA(b)) + '" target="_blank" rel="noopener">WhatsApp</a>'
+    + '<a class="tombol-bagikan" href="' + escapeHtml(urlBagikanFB(b)) + '" target="_blank" rel="noopener">Facebook</a>'
+    + '<a class="tombol-bagikan" href="' + escapeHtml(urlBagikanTG(b)) + '" target="_blank" rel="noopener">Telegram</a>'
+    + '<button type="button" class="tombol-bagikan" onclick="event.stopPropagation(); salinTautan(' + b.id + ')">Salin Tautan</button>';
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    html += '<button type="button" class="tombol-bagikan" onclick="event.stopPropagation(); bagikanArtikel(' + b.id + ')">Bagikan</button>';
+  }
+  return html + "</div>";
+}

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portal Berita SMK Negeri 08 Bombana</title>
 <meta name="description" content="Portal berita resmi SMK Negeri 08 Bombana — pengumuman, prestasi, kegiatan, PPDB, perpustakaan, dan ekstrakurikuler.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Portal Berita SMK Negeri 08 Bombana">
+<meta property="og:title" content="Portal Berita SMK Negeri 08 Bombana">
+<meta property="og:description" content="Berita, pengumuman, prestasi, dan kegiatan SMK Negeri 08 Bombana — Kabupaten Bombana, Sulawesi Tenggara.">
+<meta property="og:url" content="https://fauzantamar97-eng.github.io/website-berita-smkn08-bombana/">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -113,6 +119,7 @@ function kartuHTML(b) {
     + '<h3>' + escapeHtml(b.judul) + '</h3>'
     + '<p>' + escapeHtml(b.ringkas) + '</p>'
     + '<div class="meta">' + formatTanggal(b.tanggal) + ' &middot; ' + escapeHtml(b.penulis) + '</div>'
+    + tombolBagikanHTML(b, false)
     + '</div></article>';
 }
 
@@ -158,17 +165,20 @@ function bukaArtikel(id) {
     + "<h2>" + escapeHtml(b.judul) + "</h2>"
     + '<div class="meta">' + formatTanggal(b.tanggal) + " &middot; " + escapeHtml(b.penulis) + "</div>"
     + fotoArtikel + peringatan
-    + b.isi.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("");
+    + b.isi.map(function (p) { return "<p>" + escapeHtml(p) + "</p>"; }).join("")
+    + tombolBagikanHTML(b, false);
   document.getElementById("berita-lainnya").innerHTML =
     beritaTerbit().filter(function (x) { return x.id !== id; }).slice(0, 3).map(kartuHTML).join("");
   document.getElementById("halaman-beranda").style.display = "none";
   document.getElementById("halaman-artikel").style.display = "block";
+  try { history.replaceState(null, "", "?berita=" + encodeURIComponent(String(b.id))); } catch (e) { /* abaikan */ }
   window.scrollTo(0, 0);
 }
 
 function tutupArtikel() {
   document.getElementById("halaman-artikel").style.display = "none";
   document.getElementById("halaman-beranda").style.display = "block";
+  try { history.replaceState(null, "", window.location.pathname); } catch (e) { /* abaikan */ }
   window.scrollTo(0, 0);
 }
 
@@ -199,12 +209,28 @@ function aturHero() {
   }
   el.innerHTML = "<h2>" + escapeHtml(utama.judul) + "</h2>"
     + "<p>" + escapeHtml(utama.ringkas) + "</p>"
-    + '<a class="btn" href="#" onclick="bukaArtikel(' + utama.id + '); return false;">Baca Selengkapnya</a>';
+    + '<a class="btn" href="#" onclick="bukaArtikel(' + utama.id + '); return false;">Baca Selengkapnya</a>'
+    + tombolBagikanHTML(utama, true);
 }
 
 aturHero();
 tampilkanChip();
 tampilkanDaftar();
+
+/* Deep link ?berita=<id>: buka tampilan detail artikel tersebut begitu
+   datanya tersedia (dari cadangan lokal atau Firebase). Bila id tidak
+   ditemukan setelah Firebase selesai memuat, tampilkan daftar biasa. */
+let deepLinkDiproses = false;
+function bukaDariTautan() {
+  if (deepLinkDiproses) return;
+  let id = null;
+  try { id = new URLSearchParams(window.location.search).get("berita"); } catch (e) { id = null; }
+  if (!id) { deepLinkDiproses = true; return; }
+  const b = semuaBerita().find(function (x) { return String(x.id) === String(id); });
+  if (b && b.status === "terbit") { deepLinkDiproses = true; bukaArtikel(b.id); return; }
+  if (typeof firebaseStatus !== "undefined" && firebaseStatus !== "memuat") { deepLinkDiproses = true; }
+}
+bukaDariTautan();
 
 /* Bila Firebase sudah sempat memuat sebelum hook ini dipasang, segarkan
    sekali lagi dari data Firebase; kalau belum, onValue di berita.js akan
@@ -212,11 +238,13 @@ tampilkanDaftar();
 window.__onBeritaFirebase = function () {
   aturHero();
   tampilkanDaftar();
+  bukaDariTautan();
 };
 if (typeof firebaseStatus !== "undefined" && firebaseStatus === "terhubung") {
   aturHero();
   tampilkanDaftar();
 }
 </script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
