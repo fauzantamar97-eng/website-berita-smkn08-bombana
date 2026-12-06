@@ -152,9 +152,12 @@ function filterKategori(k) {
   document.getElementById("judul-daftar").scrollIntoView({ behavior: "smooth" });
 }
 
+let artikelTerbukaId = null; /* id artikel yang sedang dibuka di halaman detail */
+
 function bukaArtikel(id) {
   const b = semuaBerita().find(function (x) { return x.id === id; });
   if (!b || b.status !== "terbit") return;
+  artikelTerbukaId = b.id;
   const peringatan = b.contoh
     ? '<div class="peringatan">CONTOH BERITA — ganti dengan berita asli sekolah. Artikel ini hanya contoh dan belum boleh dianggap sebagai berita resmi sekolah.</div>' : "";
   const fotoArtikel = b.gambar
@@ -177,6 +180,7 @@ function bukaArtikel(id) {
 }
 
 function tutupArtikel() {
+  artikelTerbukaId = null;
   document.getElementById("halaman-artikel").style.display = "none";
   document.getElementById("halaman-beranda").style.display = "block";
   try { history.replaceState(null, "", window.location.pathname); } catch (e) { /* abaikan */ }
@@ -198,6 +202,21 @@ document.getElementById("menu").addEventListener("click", function (e) {
     document.querySelector(".dua-kolom").scrollIntoView({ behavior: "smooth" });
   } else { filterKategori(nav); }
 });
+
+/* Bila data Firebase tiba sesudah artikel dibuka (mis. hitungan
+   "kali dibaca" yang baru masuk), segarkan angka di detail yang
+   sedang terbuka — tanpa menghitung ulang kunjungan dan tanpa
+   menggulir halaman. */
+function segarkanDetail() {
+  if (artikelTerbukaId == null) return;
+  if (document.getElementById("halaman-artikel").style.display === "none") return;
+  const b = semuaBerita().find(function (x) { return x.id === artikelTerbukaId; });
+  if (!b || b.status !== "terbit") return;
+  const meta = document.querySelector("#isi-artikel .meta");
+  if (meta) meta.innerHTML = formatTanggal(b.tanggal) + " &middot; " + escapeHtml(b.penulis) + " &middot; " + infoDilihat(b);
+  document.getElementById("berita-lainnya").innerHTML =
+    beritaTerbit().filter(function (x) { return x.id !== artikelTerbukaId; }).slice(0, 3).map(kartuHTML).join("");
+}
 
 function aturHero() {
   const utama = beritaTerbit()[0];
@@ -240,6 +259,7 @@ bukaDariTautan();
 window.__onBeritaFirebase = function () {
   aturHero();
   tampilkanDaftar();
+  segarkanDetail();
   bukaDariTautan();
 };
 if (typeof firebaseStatus !== "undefined" && firebaseStatus === "terhubung") {
