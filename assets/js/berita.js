@@ -218,11 +218,13 @@ function muatFirebase() {
       firebaseStatus = "gagal";
       beriTahuFirebaseBerubah();
     });
-    /* Bila Firebase tidak menjawab dalam 10 detik, anggap gagal supaya
-       status di admin jujur — tampilan tetap memakai BERITA lokal. */
+    /* Bila Firebase tidak menjawab dalam 30 detik, anggap gagal supaya
+       status di admin jujur — tampilan tetap memakai BERITA lokal.
+       (Koneksi pertama bisa lambat di jaringan pelan; 10 detik terbukti
+       terlalu cepat dan sempat menandai "gagal" padahal masih memuat.) */
     setTimeout(function () {
       if (firebaseStatus === "memuat") { firebaseStatus = "gagal"; beriTahuFirebaseBerubah(); }
-    }, 10000);
+    }, 30000);
   } catch (e) {
     firebaseStatus = "gagal";
     beriTahuFirebaseBerubah();
